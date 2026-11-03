@@ -6,9 +6,12 @@ import {
   Scripts,
   ScrollRestoration,
   redirect,
+  isRouteErrorResponse,
   useLoaderData,
+  useMatches,
+  useRouteError,
 } from 'react-router';
-import type { LinksFunction, MetaFunction } from 'react-router';
+import type { LinksFunction, MetaFunction, ShouldRevalidateFunctionArgs } from 'react-router';
 import { useCallback } from 'react';
 import type { MeGetResponse } from '@habsum/types/api-responses/me-get';
 import type { TrackingProvider } from '@habsum/tracking/client/provider';
@@ -17,11 +20,15 @@ import { NoopTrackingProvider } from '@habsum/tracking/client/providers/noop';
 import { TrackingContextProvider, useTracking } from '@habsum/tracking/client/react';
 import { OucIndicator } from '~/components/OucIndicator';
 import { OucPopupBootstrap } from '~/components/OucPopupBootstrap';
+import AppErrorPage from '~/components/AppErrorPage';
+import ServerConnectionBoundary from '~/components/ServerConnectionBoundary';
+import ServerConnectionStatus from '~/components/ServerConnectionStatus';
 import { ModalProvider } from '@habsum/ui/contexts/modal';
 import { ToastProvider } from '@habsum/ui/contexts/toast';
+import { BlipProvider } from '@habsum/ui/contexts/blip';
 import { AuthProvider } from '~/context/auth';
 import { FeaturesProvider } from '~/context/features';
-import { getAuthMe as getClientAuthMe } from '~/api.client';
+import { getAuthMe as getClientAuthMe, isServerConnectionFailure } from '~/api.client';
 import stylesHref from '~/styles/main.scss?url';
 import { UI_THEME_STORAGE_KEY } from '~/theme.shared';
 import { webappTrackingSpec } from '~/tracking-spec';
@@ -49,6 +56,25 @@ export async function loader({ request }: Route.LoaderArgs) {
   if (!application.redirectPath && currentPath === '/welcome') return redirect('/');
 
   return { me, application };
+}
+
+export function shouldRevalidate({
+  currentUrl,
+  nextUrl,
+  formMethod,
+  defaultShouldRevalidate,
+}: ShouldRevalidateFunctionArgs) {
+  const currentSettings = currentUrl.pathname.match(/^(\/users\/[^/]+\/settings)(?:\/|$)/)?.[1];
+  const nextSettings = nextUrl.pathname.match(/^(\/users\/[^/]+\/settings)(?:\/|$)/)?.[1];
+  if (
+    !formMethod &&
+    currentSettings &&
+    currentSettings === nextSettings &&
+    currentUrl.href !== nextUrl.href
+  ) {
+    return false;
+  }
+  return defaultShouldRevalidate;
 }
 
 export async function clientLoader({ serverLoader }: Route.ClientLoaderArgs) {
@@ -103,7 +129,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <Links />
       </head>
       <body>
-        {children}
+        <BlipProvider>
+          {children}
+          <ServerConnectionStatus />
+        </BlipProvider>
         <ScrollRestoration />
         <Scripts />
       </body>
@@ -134,12 +163,26 @@ function AppContent() {
 
 export default function App() {
   const { application } = useLoaderData<typeof loader>();
+  const hasContentConnectionBoundary = useMatches().some(
+    ({ handle }) =>
+      (handle as { serverConnectionBoundary?: boolean } | undefined)?.serverConnectionBoundary,
+  );
 
   return (
-    <FeaturesProvider features={application.features}>
-      <TrackingContextProvider provider={trackingProvider} spec={webappTrackingSpec}>
-        <AppContent />
-      </TrackingContextProvider>
-    </FeaturesProvider>
+    <ServerConnectionBoundary disabled={hasContentConnectionBoundary}>
+      <FeaturesProvider features={application.features}>
+        <TrackingContextProvider provider={trackingProvider} spec={webappTrackingSpec}>
+          <AppContent />
+        </TrackingContextProvider>
+      </FeaturesProvider>
+    </ServerConnectionBoundary>
   );
+}
+
+export function ErrorBoundary() {
+  const error = useRouteError();
+  const connectionFailed =
+    (isRouteErrorResponse(error) && error.status >= 500) || isServerConnectionFailure(error);
+
+  return <AppErrorPage connectionFailed={connectionFailed} />;
 }

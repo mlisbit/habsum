@@ -6,8 +6,10 @@ import {
   getApplicationUpdates,
   getUserConfig,
 } from './api.client';
+import { setServerConnectionFailed } from '~/utils/server-connection-store';
 
 afterEach(() => {
+  setServerConnectionFailed(false);
   vi.unstubAllGlobals();
 });
 

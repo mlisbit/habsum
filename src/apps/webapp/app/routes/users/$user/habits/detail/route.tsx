@@ -110,11 +110,14 @@ export default function HabitDetailRoute() {
       setHabitError(null);
 
       try {
-        const nextHistory = await getHabitHistory(user, habitIds, effectiveDate);
+        const nextHistory = await getHabitHistory(user, habitIds, effectiveDate, {
+          connectionFailure: mode === 'initial' ? 'page' : 'notification',
+        });
         if (cancelled?.current) return;
         setHistoryRes(nextHistory);
       } catch (e) {
         if (cancelled?.current) return;
+        if (mode === 'refresh') throw e;
         setHabitError(e instanceof Error ? e.message : String(e));
       } finally {
         if (mode === 'initial' && !cancelled?.current) {
@@ -298,8 +301,25 @@ export default function HabitDetailRoute() {
                   )}
                   onNavigate={navigate}
                   onUpdate={async (patch) => {
-                    await patchHabit(user, patch, { date: effectiveDate });
-                    await fetchHistory({ mode: 'refresh' });
+                    const updated = await patchHabit(user, patch, { date: effectiveDate });
+                    setHistoryRes((previous) =>
+                      previous
+                        ? {
+                            ...previous,
+                            data: previous.data.map((habit) =>
+                              habit.name === updated.name
+                                ? ({ ...habit, ...updated } as Habit)
+                                : habit,
+                            ),
+                          }
+                        : previous,
+                    );
+                    await fetchHistory({ mode: 'refresh' }).catch((error: unknown) => {
+                      throw new Error(
+                        'Habit saved, but we couldn’t refresh the page. Please try again.',
+                        { cause: error },
+                      );
+                    });
                   }}
                 />
               ))

@@ -121,6 +121,13 @@
   padding: functions.spacing(2);
 }
 
+.settings__ghost {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: functions.spacing(3);
+}
+
 @media (max-width: 720px) {
   .settings {
     display: flex;

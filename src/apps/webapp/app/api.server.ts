@@ -26,13 +26,22 @@ function buildHabitPatchPayload(
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${SERVER_URL}${path}`, {
-    ...init,
-    headers: {
-      'content-type': 'application/json',
-      ...(init?.headers ?? {}),
-    },
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${SERVER_URL}${path}`, {
+      ...init,
+      headers: {
+        'content-type': 'application/json',
+        ...(init?.headers ?? {}),
+      },
+    });
+  } catch (error) {
+    if (!(error instanceof TypeError)) throw error;
+    throw new Response('Unable to reach the Habsum server.', {
+      status: 503,
+      statusText: 'Service Unavailable',
+    });
+  }
   if (!res.ok) {
     const text = await res.text();
     throw new Response(text || res.statusText, { status: res.status });

@@ -176,7 +176,7 @@ export default function HabitsPage() {
   };
 
   const refreshHabits = async () => {
-    const refreshed = await getHabits(user, effectiveDate);
+    const refreshed = await getHabits(user, effectiveDate, { connectionFailure: 'notification' });
     setState({
       user: refreshed.user,
       page: refreshed.page,
@@ -218,7 +218,11 @@ export default function HabitsPage() {
         onUpdate={async (patch) => {
           const updated = await patchHabit(state!.user, patch, { date: effectiveDate });
           onHabitUpdated({ ...h, ...updated } as Habit);
-          await refreshHabits();
+          await refreshHabits().catch((error: unknown) => {
+            throw new Error('Habit saved, but we couldn’t refresh the page. Please try again.', {
+              cause: error,
+            });
+          });
         }}
       />
     );

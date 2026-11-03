@@ -5,13 +5,18 @@ import { useAuth } from '~/context/auth';
 import { ensureUserSessionForRoute } from '~/utils/user-session-guard';
 import { Button } from '@habsum/ui/components/Button';
 import { Icon } from '@habsum/ui/components/Icon';
+import { Card as GhostCard } from '@habsum/ui/components/ghosts/Card';
+import { Text as GhostText } from '@habsum/ui/components/ghosts/Text';
 import { Footer } from '~/components/Footer';
+import ServerConnectionBoundary from '~/components/ServerConnectionBoundary';
 import { getMediaQuerySnapshot, subscribeToMediaQuery } from '~/utils/media-query-store';
 import { userPageTitle } from '~/utils/page-title';
 
 export const meta: MetaFunction = ({ params }) => [
   { title: userPageTitle(params.user, 'Settings') },
 ];
+
+export const handle = { serverConnectionBoundary: true };
 
 function useWideSettingsLayout(): boolean {
   return useSyncExternalStore(
@@ -29,6 +34,16 @@ function activeSettingsSectionLabel(path: string): string | null {
   if (path.endsWith('/administrator/options')) return 'Administrator · Options';
   if (path.endsWith('/administrator/info')) return 'Administrator · Info';
   return null;
+}
+
+function SettingsPageGhost() {
+  return (
+    <div className="settings__ghost" role="status" aria-label="Loading settings" aria-busy="true">
+      <GhostText mimic="text-h-s" width="9rem" />
+      <GhostCard height="14rem" aria-hidden="true" />
+      <GhostCard height="9rem" aria-hidden="true" />
+    </div>
+  );
 }
 
 export default function UserSettingsLayout() {
@@ -190,7 +205,9 @@ export default function UserSettingsLayout() {
         </div>
       </aside>
       <main ref={mainRef} className="settings__main" tabIndex={-1}>
-        <Outlet />
+        <ServerConnectionBoundary fallback={<SettingsPageGhost />} retryOnReconnect>
+          <Outlet />
+        </ServerConnectionBoundary>
       </main>
       <div hidden={isWide} className="settings__footer-slot settings__footer-slot--page">
         <Footer className="settings__footer settings__footer--page" />

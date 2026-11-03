@@ -74,6 +74,8 @@ import type {
 import { toDateKey, toDateKeyWithTime } from '@habsum/utils/date';
 import { oucSessionRequestHeaders, clearOucSessionToken } from '~/ouc.client';
 import { WEBAPP_VERSION } from '~/version';
+import getApiResponse from '~/utils/get-api-response';
+import type { ApiConnectionOptions } from '~/utils/get-api-response';
 
 export type {
   ApiErrorBody,
@@ -159,7 +161,12 @@ export class ApiRequestError extends Error {
 /** True for HTTP 5xx responses and network-level fetch failures. */
 export function isServerConnectionFailure(error: unknown): boolean {
   if (error instanceof ApiRequestError) return error.status >= 500;
-  return error instanceof TypeError;
+  return (
+    error instanceof TypeError &&
+    /fetch failed|failed to fetch|load failed|networkerror|network request failed/i.test(
+      error.message,
+    )
+  );
 }
 
 function buildHabitPatchPayload(body: HabitPatch, date: string): Record<string, unknown> {
@@ -174,17 +181,25 @@ function buildHabitPatchPayload(body: HabitPatch, date: string): Record<string, 
   };
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${SERVER_URL}${API_PREFIX}${path}`, {
-    credentials: 'include',
-    ...init,
-    headers: {
-      'content-type': 'application/json',
-      'x-habsum-web-version': WEBAPP_VERSION,
-      ...oucSessionRequestHeaders(),
-      ...(init?.headers ?? {}),
+async function request<T>(
+  path: string,
+  init?: RequestInit,
+  options?: ApiConnectionOptions,
+): Promise<T> {
+  const res = await getApiResponse(
+    `${SERVER_URL}${API_PREFIX}${path}`,
+    {
+      credentials: 'include',
+      ...init,
+      headers: {
+        'content-type': 'application/json',
+        'x-habsum-web-version': WEBAPP_VERSION,
+        ...oucSessionRequestHeaders(),
+        ...(init?.headers ?? {}),
+      },
     },
-  });
+    options,
+  );
   const bodyText = await res.text();
   if (!res.ok) {
     let message = res.statusText;
@@ -208,14 +223,15 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return (bodyText ? (JSON.parse(bodyText) as T) : ({} as T)) as T;
 }
 
-function getRequest<T>(path: string): Promise<T> {
-  const pending = pendingGetRequests.get(path);
+function getRequest<T>(path: string, options?: ApiConnectionOptions): Promise<T> {
+  const key = `${options?.connectionFailure ?? 'page'}:${path}`;
+  const pending = pendingGetRequests.get(key);
   if (pending) return pending as Promise<T>;
 
-  const next = request<T>(path).finally(() => {
-    if (pendingGetRequests.get(path) === next) pendingGetRequests.delete(path);
+  const next = request<T>(path, undefined, options).finally(() => {
+    if (pendingGetRequests.get(key) === next) pendingGetRequests.delete(key);
   });
-  pendingGetRequests.set(path, next);
+  pendingGetRequests.set(key, next);
   return next;
 }
 
@@ -286,6 +302,7 @@ export async function loginWithOucToken(token: string) {
 export async function getApplicationUpdates(webVersion: string) {
   return getRequest<ApplicationUpdatesGetResponse>(
     `/application/updates?webVersion=${encodeURIComponent(webVersion)}`,
+    { connectionFailure: 'notification' },
   );
 }
 
@@ -293,8 +310,19 @@ export async function getApplication() {
   return getRequest<ApplicationGetResponse>('/application');
 }
 
+export async function getServerHealth(signal?: AbortSignal): Promise<boolean> {
+  const response = await getApiResponse(
+    `${SERVER_URL}${API_PREFIX}/health`,
+    { cache: 'no-store', signal },
+    { connectionFailure: 'ignore' },
+  );
+  if (!response.ok) return false;
+  const body: unknown = await response.json();
+  return typeof body === 'object' && body !== null && 'ok' in body && body.ok === true;
+}
+
 export async function downloadAdministratorDatabase(): Promise<Blob> {
-  const res = await fetch(`${SERVER_URL}${API_PREFIX}/administrator/database/download`, {
+  const res = await getApiResponse(`${SERVER_URL}${API_PREFIX}/administrator/database/download`, {
     credentials: 'include',
     headers: {
       'x-habsum-web-version': WEBAPP_VERSION,
@@ -447,7 +475,7 @@ export async function deleteUser(user: string) {
   });
 }
 
-export async function getHabits(user: string, date?: string) {
+export async function getHabits(user: string, date?: string, options?: ApiConnectionOptions) {
   const now = new Date();
   const tzOffsetMinutes = now.getTimezoneOffset();
   const params = new URLSearchParams();
@@ -455,10 +483,15 @@ export async function getHabits(user: string, date?: string) {
   params.set('today', toDateKey(now, tzOffsetMinutes));
   params.set('clientHour', String(now.getHours()));
   const qs = `?${params.toString()}`;
-  return getRequest<HabitsResponse>(`/users/${encodeURIComponent(user)}/habits${qs}`);
+  return getRequest<HabitsResponse>(`/users/${encodeURIComponent(user)}/habits${qs}`, options);
 }
 
-export async function getHabitHistory(user: string, filter: string[], date?: string) {
+export async function getHabitHistory(
+  user: string,
+  filter: string[],
+  date?: string,
+  options?: ApiConnectionOptions,
+) {
   const now = new Date();
   const tzOffsetMinutes = now.getTimezoneOffset();
   const params = new URLSearchParams();
@@ -467,13 +500,18 @@ export async function getHabitHistory(user: string, filter: string[], date?: str
   params.set('today', toDateKey(now, tzOffsetMinutes));
   const qs = `?${params.toString()}`;
   const path = `/users/${encodeURIComponent(user)}/habits/history${qs}`;
-  return getRequest<HistoryGetResponse>(path);
+  return getRequest<HistoryGetResponse>(path, options);
 }
 
 export async function patchHabit(user: string, body: HabitPatch, opts: { date: string }) {
   const res = await request<PatchHabitResponse>(`/users/${encodeURIComponent(user)}/habits`, {
     method: 'PATCH',
     body: JSON.stringify(buildHabitPatchPayload(body, opts.date)),
+  }).catch((error: unknown) => {
+    if (isServerConnectionFailure(error)) {
+      throw new Error('Couldn’t save habit. Please try again.', { cause: error });
+    }
+    throw error;
   });
   if (res.type === 'single_select') {
     return {
@@ -517,13 +555,16 @@ export async function putUserConfig(
 }
 
 export async function downloadUserDataCsv(user: string): Promise<Blob> {
-  const res = await fetch(`${SERVER_URL}${API_PREFIX}/users/${encodeURIComponent(user)}/data`, {
-    credentials: 'include',
-    headers: {
-      'x-habsum-web-version': WEBAPP_VERSION,
-      ...oucSessionRequestHeaders(),
+  const res = await getApiResponse(
+    `${SERVER_URL}${API_PREFIX}/users/${encodeURIComponent(user)}/data`,
+    {
+      credentials: 'include',
+      headers: {
+        'x-habsum-web-version': WEBAPP_VERSION,
+        ...oucSessionRequestHeaders(),
+      },
     },
-  });
+  );
   const bodyText = await res.text();
   if (!res.ok) {
     let message = res.statusText;

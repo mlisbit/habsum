@@ -1,0 +1,32 @@
+@use 'functions';
+
+.app-error-page {
+  display: flex;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--background);
+  padding-inline: functions.spacing(4);
+}
+
+.app-error-page--embedded {
+  min-height: min(60dvh, 24rem);
+  background: transparent;
+  padding-inline: 0;
+}
+
+.app-error-page__main {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  padding-block: functions.spacing(8);
+}
+
+.app-error-page__content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: functions.spacing(4);
+  inline-size: min(100%, 30rem);
+  text-align: center;
+}

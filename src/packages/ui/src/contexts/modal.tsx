@@ -20,6 +20,7 @@ type ActiveModal = {
   size: ModalSize;
   onRequestClose?: () => void;
   historyToken: string | null;
+  historyUrl: string;
 };
 
 export type PresentModalOptions = {
@@ -223,6 +224,7 @@ export function ModalProvider({ children }: { children: ReactNode }) {
       size: options.size ?? 'medium',
       onRequestClose: options.onRequestClose,
       historyToken,
+      historyUrl: window.location.href,
     };
     activeRef.current = next;
     setActive(next);
@@ -250,7 +252,17 @@ export function ModalProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    const onPopState = () => {
+    const onPopState = (event: PopStateEvent) => {
+      const activeModal = activeRef.current;
+      if (
+        activeModal?.historyToken &&
+        window.location.href === activeModal.historyUrl &&
+        event.state?.habsumModalToken !== activeModal.historyToken
+      ) {
+        // This entry only belongs to the modal. Letting a router handle it
+        // would revalidate the unchanged page when the modal closes.
+        event.stopImmediatePropagation();
+      }
       const pendingClose = closeAfterHistoryPopRef.current;
       closeAfterHistoryPopRef.current = null;
       if (pendingClose && activeRef.current?.generation === pendingClose.modal.generation) {
@@ -259,12 +271,11 @@ export function ModalProvider({ children }: { children: ReactNode }) {
         return;
       }
 
-      const activeModal = activeRef.current;
       if (activeModal?.historyToken) dismissActive(false);
     };
 
-    window.addEventListener('popstate', onPopState);
-    return () => window.removeEventListener('popstate', onPopState);
+    window.addEventListener('popstate', onPopState, true);
+    return () => window.removeEventListener('popstate', onPopState, true);
   }, [dismissActive]);
 
   useEffect(() => {
