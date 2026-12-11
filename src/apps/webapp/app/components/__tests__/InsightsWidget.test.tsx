@@ -1,4 +1,5 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ConfigHabitDraft, UserConfigJsonHabit } from '~/api.client';
 import { ModalProvider } from '@habsum/ui/contexts/modal';
@@ -124,20 +125,141 @@ describe('habit insights settings', () => {
     );
   });
 
-  it('defaults newly added options to positive', () => {
+  it('adds blank positive rows immediately and keeps Add available', () => {
     const onDoneClick = renderConfigModal();
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
-    const input = screen.getByPlaceholderText('New option');
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+
+    expect(screen.getAllByRole('listitem')).toHaveLength(4);
+    expect(screen.getByLabelText('Edit option 3').textContent).toBe('');
+    expect(screen.getByLabelText('Edit option 4').textContent).toBe('');
+    expect(screen.getByRole('button', { name: 'Add' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Add option' })).toBeNull();
+    expect(screen.queryByPlaceholderText('New option')).toBeNull();
+    expect(
+      (screen.getByRole('combobox', { name: 'Sentiment for option 3' }) as HTMLSelectElement).value,
+    ).toBe('positive');
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'Sentiment for option 4' }), {
+      target: { value: 'negative' },
+    });
+    fireEvent.click(screen.getByLabelText('Edit option 3'));
+    const input = screen.getByRole('textbox', { name: '' });
     fireEvent.change(input, { target: { value: 'A bit' } });
     fireEvent.keyDown(input, { key: 'Enter' });
+    fireEvent.click(screen.getByLabelText('Edit option 4'));
+    const secondInput = screen.getByRole('textbox', { name: '' });
+    fireEvent.change(secondInput, { target: { value: 'Too much' } });
+    fireEvent.keyDown(secondInput, { key: 'Enter' });
     fireEvent.click(screen.getByRole('button', { name: 'Done' }));
     expect(onDoneClick).toHaveBeenCalledWith(
       'Read',
       expect.objectContaining({
-        options: expect.arrayContaining([{ label: 'A bit', sentiment: 'positive' }]),
+        options: [
+          ...habit.options!,
+          { label: 'A bit', sentiment: 'positive' },
+          { label: 'Too much', sentiment: 'negative' },
+        ],
       }),
     );
   });
+
+  it('lets duplicate edits lose focus and validates the last matching row on save', async () => {
+    const user = userEvent.setup();
+    const onDoneClick = renderConfigModal({
+      ...draftFromHabit(habit),
+      options: [...(habit.options ?? []), { label: 'Sometimes', sentiment: 'positive' }],
+    });
+    const nameInput = screen.getByRole('textbox', { name: 'Name' });
+
+    await user.click(screen.getByLabelText('Edit option 2'));
+    let input = screen.getByDisplayValue('no');
+    await user.clear(input);
+    await user.type(input, 'yes');
+    await user.click(nameInput);
+
+    expect(document.activeElement).toBe(nameInput);
+    expect(screen.queryByRole('textbox', { name: '' })).toBeNull();
+    expect(screen.getByLabelText('Edit option 2').textContent).toBe('yes');
+    expect(screen.queryByRole('alert')).toBeNull();
+
+    await user.click(screen.getByLabelText('Edit option 3'));
+    input = screen.getByDisplayValue('Sometimes');
+    await user.clear(input);
+    await user.type(input, 'yes');
+    await user.click(screen.getByRole('button', { name: 'Done' }));
+
+    expect(onDoneClick).not.toHaveBeenCalled();
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
+    const rows = screen.getAllByRole('listitem');
+    expect(within(rows[0]).queryByRole('alert')).toBeNull();
+    expect(within(rows[1]).queryByRole('alert')).toBeNull();
+    expect(within(rows[2]).getByRole('alert').textContent).toBe('Option "yes" already exists.');
+    expect(screen.getByLabelText('Edit option 3').getAttribute('aria-invalid')).toBe('true');
+
+    await user.click(within(rows[1]).getByRole('button', { name: 'Remove yes' }));
+    await user.click(screen.getByLabelText('Edit option 2'));
+    input = screen.getByRole('textbox', { name: '' });
+    await user.clear(input);
+    await user.type(input, 'Sometimes');
+    await user.click(nameInput);
+
+    expect(screen.queryByRole('alert')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Done' }));
+    expect(onDoneClick).toHaveBeenCalledWith(
+      'Read',
+      expect.objectContaining({
+        options: [
+          { label: 'yes', sentiment: 'positive' },
+          { label: 'Sometimes', sentiment: 'positive' },
+        ],
+      }),
+    );
+  });
+
+  it.each(['', '   '])(
+    'keeps a cleared option blank on blur and validates it on save (%j)',
+    async (replacement) => {
+      const user = userEvent.setup();
+      const onDoneClick = renderConfigModal();
+      const nameInput = screen.getByRole('textbox', { name: 'Name' });
+
+      await user.click(screen.getByLabelText('Edit option 2'));
+      const input = screen.getByDisplayValue('no');
+      await user.clear(input);
+      if (replacement) await user.type(input, replacement);
+      await user.click(nameInput);
+
+      expect(document.activeElement).toBe(nameInput);
+      expect(screen.getByLabelText('Edit option 2').textContent).toBe('');
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(
+        (screen.getByRole('combobox', { name: 'Sentiment for option 2' }) as HTMLSelectElement)
+          .value,
+      ).toBe('negative');
+
+      await user.click(screen.getByRole('button', { name: 'Done' }));
+
+      expect(onDoneClick).not.toHaveBeenCalled();
+      const rows = screen.getAllByRole('listitem');
+      expect(within(rows[1]).getByRole('alert').textContent).toBe('Enter an option value.');
+
+      await user.click(screen.getByLabelText('Edit option 2'));
+      await user.type(screen.getByRole('textbox', { name: '' }), 'Never');
+      await user.click(nameInput);
+      expect(screen.queryByRole('alert')).toBeNull();
+      await user.click(screen.getByRole('button', { name: 'Done' }));
+      expect(onDoneClick).toHaveBeenCalledWith(
+        'Read',
+        expect.objectContaining({
+          options: [
+            { label: 'yes', sentiment: 'positive' },
+            { label: 'Never', sentiment: 'negative' },
+          ],
+        }),
+      );
+    },
+  );
 
   it('shows the three insight options and streak-options CTA', () => {
     renderConfigModal();

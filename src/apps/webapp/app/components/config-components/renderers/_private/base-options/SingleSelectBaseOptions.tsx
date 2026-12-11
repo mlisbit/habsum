@@ -5,9 +5,16 @@ import { isCheckboxThemeCompatible } from '@habsum/types/common/habit';
 type SingleSelectBaseOptionsProps = {
   draft: ConfigHabitDraft;
   patch: (partial: Partial<ConfigHabitDraft>) => void;
+  optionErrors?: readonly (string | null)[];
+  onOptionErrorsChange?: (errors: readonly (string | null)[]) => void;
 };
 
-export function SingleSelectBaseOptions({ draft, patch }: SingleSelectBaseOptionsProps) {
+export function SingleSelectBaseOptions({
+  draft,
+  patch,
+  optionErrors,
+  onOptionErrorsChange,
+}: SingleSelectBaseOptionsProps) {
   const showCheckboxThemeToggle =
     draft.theme === 'checkbox' || isCheckboxThemeCompatible(draft.options);
 
@@ -25,6 +32,8 @@ export function SingleSelectBaseOptions({ draft, patch }: SingleSelectBaseOption
           <ConfigHabitOptionCards
             options={draft.options}
             onChange={(options) => patch({ options })}
+            errors={optionErrors}
+            onErrorsChange={onOptionErrorsChange}
           />
           {showCheckboxThemeToggle ? (
             <div className="config-habit-modal__checkbox-field">

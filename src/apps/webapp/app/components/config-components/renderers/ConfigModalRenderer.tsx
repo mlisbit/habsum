@@ -10,7 +10,11 @@ import { SummationBaseOptions } from './_private/base-options/SummationBaseOptio
 import { ConfigHabitModalActions } from './_private/utils/ConfigHabitModalActions';
 import { DataVisualizationWidget } from './_private/widgets/DataVisualizationWidget';
 import { InsightsWidget, StreakOptionsFields } from './_private/widgets/InsightsWidget';
-import { HABIT_REPEAT_DAYS, isHabitDraftDirty } from '~/utils/configHabitDraft';
+import {
+  getSingleSelectOptionErrors,
+  HABIT_REPEAT_DAYS,
+  isHabitDraftDirty,
+} from '~/utils/configHabitDraft';
 
 type ConfigModalRendererProps = {
   habit: UserConfigJsonHabit;
@@ -108,6 +112,7 @@ export function ConfigModalRenderer({
     [draft, initial, isNewHabit],
   );
   const [error, setError] = useState<string | null>(null);
+  const [optionErrors, setOptionErrors] = useState<readonly (string | null)[]>([]);
   const [saving, setSaving] = useState(false);
   const [activeView, setActiveView] = useState<'habit' | 'streak-options'>('habit');
   const editingHabitName = draft.name.trim() || habit.name;
@@ -130,6 +135,13 @@ export function ConfigModalRenderer({
   };
 
   const handleDoneClick = async () => {
+    const nextOptionErrors =
+      draft.type === 'single_select' ? getSingleSelectOptionErrors(draft.options) : [];
+    setOptionErrors(nextOptionErrors);
+    if (nextOptionErrors.some((error) => error != null)) {
+      setError(null);
+      return;
+    }
     try {
       setSaving(true);
       setError(null);
@@ -162,7 +174,12 @@ export function ConfigModalRenderer({
     case 'single_select':
       fields = (
         <>
-          <SingleSelectBaseOptions draft={draft} patch={patch} />
+          <SingleSelectBaseOptions
+            draft={draft}
+            patch={patch}
+            optionErrors={optionErrors}
+            onOptionErrorsChange={setOptionErrors}
+          />
 
           {repeatField}
 

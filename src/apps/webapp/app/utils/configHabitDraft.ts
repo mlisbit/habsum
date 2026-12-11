@@ -1,5 +1,5 @@
 import { formatStreakFrequency, parseStreakFrequencyDays } from '@habsum/types/common/streak';
-import type { HabitTheme } from '@habsum/types/common/habit';
+import type { HabitTheme, SingleSelectOption } from '@habsum/types/common/habit';
 import type {
   ConfigHabitDraft,
   HistoryDisplay,
@@ -158,6 +158,29 @@ export function draftFromHabit(habit: UserConfigJsonHabit): ConfigHabitDraft {
   };
 }
 
+export function getSingleSelectOptionErrors(
+  options: readonly SingleSelectOption[],
+): Array<string | null> {
+  const errors: Array<string | null> = options.map(() => null);
+  const lastLabelIndices = new Map<string, number>();
+
+  options.forEach((option, index) => {
+    const label = option.label.trim();
+    if (label === '') {
+      errors[index] = 'Enter an option value.';
+      return;
+    }
+    const previousIndex = lastLabelIndices.get(label);
+    if (previousIndex !== undefined) {
+      errors[previousIndex] = null;
+      errors[index] = `Option "${label}" already exists.`;
+    }
+    lastLabelIndices.set(label, index);
+  });
+
+  return errors;
+}
+
 function draftToHabit(draft: ConfigHabitDraft): UserConfigJsonHabit {
   const name = draft.name.trim();
   if (name === '') throw new Error('habit name is required');
@@ -165,9 +188,11 @@ function draftToHabit(draft: ConfigHabitDraft): UserConfigJsonHabit {
 
   if (draft.type === 'single_select') {
     const options = draft.options.map((option) => ({ ...option, label: option.label.trim() }));
-    if (options.length === 0 || options.some((option) => option.label === '')) {
+    if (options.length === 0) {
       throw new Error('single select habits need at least one option');
     }
+    const optionError = getSingleSelectOptionErrors(options).find((error) => error != null);
+    if (optionError != null) throw new Error(optionError);
     const habit: UserConfigJsonHabit = {
       name,
       type: 'single_select',

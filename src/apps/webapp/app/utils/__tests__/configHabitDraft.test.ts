@@ -27,6 +27,28 @@ describe('single-select data visualization config', () => {
   });
 });
 
+describe('single-select option validation', () => {
+  it.each([
+    { labels: ['yes', 'yes'], error: 'Option "yes" already exists.' },
+    { labels: ['yes', ' yes '], error: 'Option "yes" already exists.' },
+    { labels: ['yes', '   '], error: 'Enter an option value.' },
+  ])('rejects invalid options when applying a draft: $labels', ({ labels, error }) => {
+    const habit: UserConfigJsonHabit = {
+      name: 'Read',
+      type: 'single_select',
+      goal: null,
+      options: [{ label: 'yes', sentiment: 'positive' }],
+    };
+    const config: UserConfigJson = { habits: [habit] };
+    const draft: ConfigHabitDraft = {
+      ...draftFromHabit(habit),
+      options: labels.map((label) => ({ label, sentiment: 'positive' })),
+    };
+
+    expect(() => applyHabitDraftToConfig(config, habit.name, draft)).toThrow(error);
+  });
+});
+
 describe('text habit config', () => {
   it('keeps only the name, type, repeat schedule, and reset schedule', () => {
     const habit: UserConfigJsonHabit = {

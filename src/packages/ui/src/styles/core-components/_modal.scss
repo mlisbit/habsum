@@ -1,6 +1,7 @@
 @use 'functions';
 
 .modal__backdrop {
+  box-sizing: border-box;
   position: fixed;
   inset: 0;
   z-index: 1000;
@@ -12,7 +13,12 @@
 }
 
 .modal__dialog {
+  display: flex;
+  flex-direction: column;
   width: min(100%, 22rem);
+  max-block-size: 100%;
+  min-block-size: 0;
+  overflow: hidden;
   margin-bottom: 0;
   background: var(--background);
   box-shadow: var(--elevation-shadow);
@@ -28,8 +34,17 @@
 }
 
 .modal__content {
+  flex: 1 1 auto;
   padding: functions.spacing(3);
+  min-block-size: 0;
   min-width: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.modal__header,
+.modal__footer {
+  flex-shrink: 0;
 }
 
 .modal__header {

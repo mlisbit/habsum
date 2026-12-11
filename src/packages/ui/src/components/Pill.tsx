@@ -90,6 +90,8 @@ export function DismissablePill({
 type EditablePillProps = {
   value: string;
   onSubmit: (value: string) => boolean | void;
+  onDraftChange?: (value: string) => void;
+  allowEmpty?: boolean;
   onDismiss?: () => void;
   dismissAriaLabel?: string;
   size?: PillSize;
@@ -98,6 +100,8 @@ type EditablePillProps = {
 export function EditablePill({
   value,
   onSubmit,
+  onDraftChange,
+  allowEmpty = false,
   onDismiss,
   dismissAriaLabel = 'Remove',
   size = 'large',
@@ -130,7 +134,7 @@ export function EditablePill({
 
   const submitEdit = () => {
     const next = draft.trim();
-    if (next === '') {
+    if (next === '' && !allowEmpty) {
       cancelEdit();
       return;
     }
@@ -189,7 +193,10 @@ export function EditablePill({
           className="pill__input"
           value={draft}
           style={{ width: `${Math.max(draft.length, 1)}ch` }}
-          onChange={(event) => setDraft(event.target.value)}
+          onChange={(event) => {
+            setDraft(event.target.value);
+            onDraftChange?.(event.target.value);
+          }}
           onKeyDown={onInputKeyDown}
           onBlur={submitEdit}
         />
