@@ -11,10 +11,12 @@ import YAMLConfig from '../yaml-config/yaml-config.js';
 const previous = yamlString(`habits:
   Reading:
     type: single_select
-    options: [None, A bit, A lot]
+    options:
+      - {label: None, sentiment: negative}
+      - {label: A bit, sentiment: positive}
+      - {label: A lot, sentiment: positive}
     insights: [current_streak]
     streak_options:
-      options: [A bit, A lot]
       frequency: 7d
 `);
 

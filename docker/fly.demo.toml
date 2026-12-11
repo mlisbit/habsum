@@ -9,7 +9,7 @@ primary_region = "sjc"
 
 [mounts]
   source = "habsum_data"
-  destination = "/app/src/apps/server/config"
+  destination = "/data"
   initial_size = "1gb"
 
 [http_service]

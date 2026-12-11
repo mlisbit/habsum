@@ -59,7 +59,7 @@ describe('YAMLConfigParser v1', () => {
     expect(config.habits[0]?.streak_options).not.toHaveProperty('options');
   });
 
-  it('defaults old string options to positive when no explicit streak list exists', () => {
+  it('defaults string options to positive', () => {
     const config = getConfigData(
       yamlString(`habits:
   Reading:
@@ -76,9 +76,10 @@ describe('YAMLConfigParser v1', () => {
     });
   });
 
-  it('preserves selections from the previous streak_options schema', () => {
-    const config = getConfigData(
-      yamlString(`habits:
+  it('rejects option eligibility lists in streak_options', () => {
+    expect(() =>
+      getConfigData(
+        yamlString(`habits:
   Reading:
     type: single_select
     options: [None, A bit, A lot]
@@ -87,14 +88,8 @@ describe('YAMLConfigParser v1', () => {
       options: [A bit, A lot]
       frequency: 7d
 `),
-    );
-    expect(config.habits[0]?.settings).toEqual({
-      options: [
-        { label: 'None', sentiment: 'negative' },
-        { label: 'A bit', sentiment: 'positive' },
-        { label: 'A lot', sentiment: 'positive' },
-      ],
-    });
+      ),
+    ).toThrow('streak_options.options is no longer supported; use option sentiments');
   });
 
   it.each([
@@ -113,7 +108,7 @@ describe('YAMLConfigParser v1', () => {
     ).toThrow(message);
   });
 
-  it('rejects conflicting legacy eligibility and explicit sentiments', () => {
+  it('rejects streak option lists even when sentiments are explicit', () => {
     expect(() =>
       getConfigData(
         yamlString(`habits:
@@ -125,14 +120,69 @@ describe('YAMLConfigParser v1', () => {
       frequency: 7d
 `),
       ),
-    ).toThrow('cannot mix option sentiments with legacy streak options');
+    ).toThrow('streak_options.options is no longer supported; use option sentiments');
   });
 
-  it('parses legacy and new yaml config into the same user config model', () => {
-    const legacyConfig = getConfigData(fixture('legacy-user-config.yaml'));
+  it('rejects the old presentation schema', () => {
+    expect(() => getConfigData(fixture('legacy-user-config.yaml'))).toThrow(
+      'history is no longer supported; use data_visualization and insights',
+    );
+  });
+
+  it.each(['summation', 'single_select', 'text'])(
+    'rejects history and streak fields on %s habits, including empty values',
+    (type) => {
+      for (const field of ['history', 'streak']) {
+        for (const value of ['{}', 'null']) {
+          expect(() =>
+            getConfigData(
+              yamlString(`habits:
+  Example:
+    type: ${type}
+    ${field}: ${value}
+`),
+            ),
+          ).toThrow(`habit "Example" ${field} is no longer supported`);
+        }
+      }
+    },
+  );
+
+  it.each(['history', 'streak'])('rejects %s mixed with current presentation fields', (field) => {
+    expect(() =>
+      getConfigData(
+        yamlString(`habits:
+  Example:
+    type: summation
+    goal: 100
+    ${field}: {}
+    data_visualization:
+      heatmap: {}
+    insights: [current_streak]
+    streak_options:
+      frequency: 3d
+`),
+      ),
+    ).toThrow(`habit "Example" ${field} is no longer supported`);
+  });
+
+  it('rejects the old weekly streak frequency syntax', () => {
+    expect(() =>
+      getConfigData(
+        yamlString(`habits:
+  Example:
+    type: summation
+    goal: 100
+    streak_options:
+      frequency: 3d/1w
+`),
+      ),
+    ).toThrow('streak_options.frequency must match Nd');
+  });
+
+  it('parses current YAML into the user config model', () => {
     const newConfig = getConfigData(fixture('new-user-config.yaml'));
 
-    expect(legacyConfig).toEqual(newConfig);
     expect(newConfig).toMatchObject({
       habits: [
         {

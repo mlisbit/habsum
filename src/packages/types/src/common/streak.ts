@@ -6,7 +6,7 @@ export const DEFAULT_STREAK_FREQUENCY = '7d';
 /** Days per week required for the streak. Missing or invalid YAML `frequency` → 7 (every day). */
 export function parseStreakFrequencyDays(spec?: string): number {
   if (typeof spec !== 'string' || spec.trim().length === 0) return 7;
-  const m = spec.trim().match(/^(\d+)d(?:\/1w)?$/);
+  const m = spec.trim().match(/^(\d+)d$/);
   if (!m) return 7;
   const n = Number(m[1]);
   if (!Number.isFinite(n) || n < 1 || n > 7) return 7;
@@ -43,7 +43,7 @@ export type StreakDatum = {
   label?: string;
 };
 
-/** Longest historical streak when YAML sets `streak.show_longest`. */
+/** Longest historical streak when YAML includes the `longest_streak` insight. */
 export type LongestStreak = {
   /** Display label for the longest streak row. */
   label: string;
@@ -62,6 +62,6 @@ export type LongestStreak = {
  */
 export type StreakGraphData = {
   data: StreakDatum[][];
-  /** Present when `streak.show_longest` is enabled and a longest run exists. */
+  /** Present when the `longest_streak` insight is enabled and a longest run exists. */
   longestStreak?: LongestStreak;
 };

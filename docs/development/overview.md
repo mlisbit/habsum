@@ -1,6 +1,8 @@
 ---
 title: Overview
 description: development overview
+sidebar:
+  order: 1
 ---
 
 Webapp is built in React. Server is built with node. Admin utility is built with Bun (JS still tho). All typescript.
@@ -15,21 +17,86 @@ If you're looking for more details into what a particular chunk of code does, th
 
 ## Local Development
 
-If you don't wanna use docker locally, the application can run with the following;
+All commands below assume you're in the repo root.
+
+### With Docker
+
+Docker's the recommended way to run everything locally. You'll need Docker running and Docker Compose available, then:
 
 ```bash
-npm install && npm run dev
+docker compose -f docker/compose.dev.yaml up --build
 ```
 
-But docker's the advised way to run the application, and that's run with:
+This starts four services:
 
+| Service  | URL                           | What it does                    |
+| -------- | ----------------------------- | ------------------------------- |
+| Web app  | `http://localhost:3000`       | The habit tracking app          |
+| API      | `http://localhost:3001`       | The server the web app talks to |
+| Homepage | `http://localhost:3002`       | The public homepage             |
+| Docs     | `http://localhost:3003/docs/` | These docs                      |
+
+The homepage also serves the docs at `http://localhost:3002/docs/` through a development proxy. If you're only working on the app, you can start just its two services:
+
+```bash
+docker compose -f docker/compose.dev.yaml up --build server web
 ```
-docker compose -f compose.dev.yaml up --build
+
+The Compose file already sets `HABSUM_INITIAL_WEB_SIGNUP=true`, so on a fresh database you can open the app and create your first admin account. It also enables demo mode and verbose server logs to make development a bit easier.
+
+Development data lives in `config/habsum2.db` on your machine, mounted as `/data/habsum2.db` in the server container. The directory and database get created for you. Rebuilding the containers keeps that data around.
+
+Source files, homepage assets, and docs are mounted into the containers. The server restarts when its source changes, and the web app, homepage, and docs have hot reload. You don't need to rebuild for every edit.
+
+If you change the Dockerfile, rebuild with `--build`. After changing dependencies, refresh the anonymous volumes that hold workspace dependencies too:
+
+```bash
+docker compose -f docker/compose.dev.yaml up --build --renew-anon-volumes
 ```
 
-Look at the `compose.dev.yaml` file to find some of the `env` variables used to configure the applciation -- but I'll outline some below.
+That refreshes the dependency volumes; your `config` directory stays on the host.
 
-The application is available on `http://localhost:3000` and the api is available on port `3001`.
+### Without Docker
+
+If you'd rather run things directly, use Node 22 and npm. You'll also need Bun if you want to run the admin utility on your machine; it's already included in the Docker server image.
+
+Install the workspace dependencies:
+
+```bash
+npm ci
+```
+
+Then start the API and web app together:
+
+```bash
+HABSUM_DB="$PWD/config/habsum.db" \
+HABSUM_INITIAL_WEB_SIGNUP=true \
+npm run dev
+```
+
+Open `http://localhost:3000` and create your first admin account. The API runs on port `3001`, and the web app connects to it automatically with the default settings.
+
+This example uses `config/habsum.db`, while Docker development uses `config/habsum2.db`, so they'll have separate accounts and habit data. `HABSUM_DB` lets you choose the database file. The server creates it if it doesn't exist.
+
+The environment variables above are passed directly to the processes. The API doesn't load a `.env` file automatically. Once you have an account, you can leave out `HABSUM_INITIAL_WEB_SIGNUP`; it's only used when the database has no users.
+
+You can also run the API and web app in separate terminals with `npm run dev:server` and `npm run dev:webapp`. Pass the database and signup variables to the server command if you're using those.
+
+### Working on the homepage or docs
+
+The root `npm run dev` command only starts the API and web app. To work on the homepage and docs without Docker, run these in separate terminals:
+
+```bash
+npm --workspace @habsum/homepage run dev
+```
+
+```bash
+npm --workspace @habsum/docs run dev
+```
+
+The URLs are the same as in the table above. The homepage's `/docs` route expects the docs server to be running too.
+
+The development Compose file at `docker/compose.dev.yaml` has the environment settings used by the containers. There's a full list on the [environment variables page](../environment-variables/), and the [testing page](../testing/) covers tests and linting.
 
 ## Homepage
 

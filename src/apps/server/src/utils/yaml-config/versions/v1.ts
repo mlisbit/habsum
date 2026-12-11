@@ -78,42 +78,7 @@ function normalizeReset(raw: unknown, habitName: string): string[] {
   return normalizeWeekdaySchedule(raw, habitName, 'reset');
 }
 
-function normalizeStreakOptionsList(
-  rawOptions: unknown,
-  habitName: string,
-  mainOptions: readonly string[],
-  key: 'streak.options' | 'streak_options.options',
-): string[] {
-  if (!Array.isArray(rawOptions) || rawOptions.length === 0) {
-    throw new YAMLConfigValidationError(`habit "${habitName}" ${key} must be a non-empty array`);
-  }
-  const allowed = new Set(mainOptions);
-  const options: string[] = [];
-  const seen = new Set<string>();
-  for (const item of rawOptions) {
-    const normalized = typeof item === 'number' && Number.isFinite(item) ? String(item) : item;
-    if (typeof normalized !== 'string' || normalized.length === 0) {
-      throw new YAMLConfigValidationError(`habit "${habitName}" ${key} must be strings`);
-    }
-    if (!allowed.has(normalized)) {
-      throw new YAMLConfigValidationError(
-        `habit "${habitName}" ${key} entry "${normalized}" is not listed in habit options`,
-      );
-    }
-    if (seen.has(normalized)) continue;
-    seen.add(normalized);
-    options.push(normalized);
-  }
-
-  if (options.length === 0) {
-    throw new YAMLConfigValidationError(
-      `habit "${habitName}" ${key} must list at least one habit option`,
-    );
-  }
-  return options;
-}
-
-function normalizeStreakFrequency(raw: unknown, habitName: string, legacy = false): string {
+function normalizeStreakFrequency(raw: unknown, habitName: string): string {
   if (raw == null) return DEFAULT_STREAK_FREQUENCY;
 
   if (typeof raw !== 'string' || raw.trim().length === 0) {
@@ -123,7 +88,7 @@ function normalizeStreakFrequency(raw: unknown, habitName: string, legacy = fals
   }
 
   const spec = raw.trim();
-  const match = spec.match(legacy ? /^(\d+)d(?:\/1w)?$/ : /^(\d+)d$/);
+  const match = spec.match(/^(\d+)d$/);
   if (!match) {
     throw new YAMLConfigValidationError(
       `habit "${habitName}" streak_options.frequency must match Nd (e.g. "3d")`,
@@ -147,7 +112,7 @@ function getSingleSelectOptions(rawHabit: RawHabitConfig, habitName: string): Si
     throw new YAMLConfigValidationError(`habit "${habitName}" options must be a yaml list`);
   }
   const labels = new Set<string>();
-  const options = raw.map((item): SingleSelectOption => {
+  return raw.map((item): SingleSelectOption => {
     const label = typeof item === 'string' ? item : isRecord(item) ? item.label : undefined;
     if (typeof label !== 'string' || label.trim() === '') {
       throw new YAMLConfigValidationError(`habit "${habitName}" options require a non-empty label`);
@@ -166,31 +131,6 @@ function getSingleSelectOptions(rawHabit: RawHabitConfig, habitName: string): Si
     }
     return { label, sentiment };
   });
-  const legacyStreak = isRecord(rawHabit.streak_options)
-    ? rawHabit.streak_options
-    : isRecord(rawHabit.streak)
-      ? rawHabit.streak
-      : undefined;
-  if (legacyStreak && Object.hasOwn(legacyStreak, 'options')) {
-    if (raw.some((item) => isRecord(item) && Object.hasOwn(item, 'sentiment'))) {
-      throw new YAMLConfigValidationError(
-        `habit "${habitName}" cannot mix option sentiments with legacy streak options`,
-      );
-    }
-    const eligible = new Set(
-      normalizeStreakOptionsList(
-        legacyStreak.options,
-        habitName,
-        [...labels],
-        rawHabit.streak_options != null ? 'streak_options.options' : 'streak.options',
-      ),
-    );
-    return options.map((option) => ({
-      ...option,
-      sentiment: eligible.has(option.label) ? 'positive' : 'negative',
-    }));
-  }
-  return options;
 }
 
 function normalizeDataVisualization(
@@ -264,7 +204,7 @@ function normalizeStreakOptions(
   raw: unknown,
   habitName: string,
   type: HabitDef['type'],
-  mainOptions: readonly string[],
+  hasGoal: boolean,
 ): HabitDef['streak_options'] | undefined {
   if (raw == null) return undefined;
   if (!isRecord(raw)) {
@@ -272,7 +212,7 @@ function normalizeStreakOptions(
       `habit "${habitName}" streak_options must be a yaml mapping`,
     );
   }
-  if (type === 'summation' && mainOptions.length === 0) {
+  if (type === 'summation' && !hasGoal) {
     throw new YAMLConfigValidationError(
       `habit "${habitName}" streak_options requires a configured goal`,
     );
@@ -282,90 +222,10 @@ function normalizeStreakOptions(
   };
 }
 
-function normalizeLegacyPresentation(
-  rawHabit: RawHabitConfig,
-  habitName: string,
-  type: HabitDef['type'],
-  mainOptions: readonly string[],
-): Pick<HabitDef, 'data_visualization' | 'insights' | 'streak_options'> {
-  const insights: HabitInsight[] = [];
-  let dataVisualization: HabitDef['data_visualization'];
-  if (rawHabit.history != null) {
-    if (!isRecord(rawHabit.history) || typeof rawHabit.history.period !== 'string') {
-      throw new YAMLConfigValidationError(
-        `habit "${habitName}" history.period must be a non-empty string`,
-      );
-    }
-    const rawDisplays =
-      rawHabit.history.displays == null
-        ? [rawHabit.history.display ?? 'weekly_history']
-        : rawHabit.history.displays;
-    if (!Array.isArray(rawDisplays)) {
-      throw new YAMLConfigValidationError(
-        `habit "${habitName}" history.displays must be a yaml list`,
-      );
-    }
-    dataVisualization = {};
-    for (const display of rawDisplays) {
-      if (display === 'heatmap') dataVisualization.heatmap = {};
-      else if (display === 'weekly_history') {
-        dataVisualization.bargraph = { period: rawHabit.history.period };
-      } else {
-        throw new YAMLConfigValidationError(
-          `habit "${habitName}" history contains an unsupported display`,
-        );
-      }
-    }
-    const showAverage = rawHabit.history.show_average;
-    if (showAverage === true || (showAverage == null && rawDisplays.includes('weekly_history'))) {
-      if (type === 'summation') {
-        insights.push('average');
-        dataVisualization.bargraph ??= { period: rawHabit.history.period };
-      }
-    } else if (showAverage != null && typeof showAverage !== 'boolean') {
-      throw new YAMLConfigValidationError(
-        `habit "${habitName}" history.show_average must be a boolean`,
-      );
-    }
-  }
-
-  let streakOptions: HabitDef['streak_options'];
-  if (rawHabit.streak != null) {
-    if (!isRecord(rawHabit.streak)) {
-      throw new YAMLConfigValidationError(`habit "${habitName}" streak must be a yaml mapping`);
-    }
-    if (mainOptions.length === 0) {
-      throw new YAMLConfigValidationError(`habit "${habitName}" streak requires a configured goal`);
-    }
-    streakOptions = {
-      frequency: normalizeStreakFrequency(rawHabit.streak.frequency, habitName, true),
-    };
-    if (rawHabit.streak.show_current != null && typeof rawHabit.streak.show_current !== 'boolean') {
-      throw new YAMLConfigValidationError(
-        `habit "${habitName}" streak.show_current must be a boolean`,
-      );
-    }
-    if (rawHabit.streak.show_longest != null && typeof rawHabit.streak.show_longest !== 'boolean') {
-      throw new YAMLConfigValidationError(
-        `habit "${habitName}" streak.show_longest must be a boolean`,
-      );
-    }
-    if (rawHabit.streak.show_current !== false) insights.push('current_streak');
-    if (rawHabit.streak.show_longest === true) insights.push('longest_streak');
-  }
-
-  return {
-    data_visualization: dataVisualization,
-    insights: canonicalizeInsights(insights),
-    streak_options: streakOptions,
-  };
-}
-
 function normalizePresentation(
   rawHabit: RawHabitConfig,
   habitName: string,
   type: HabitDef['type'],
-  mainOptions: readonly string[],
 ): Pick<HabitDef, 'data_visualization' | 'insights' | 'streak_options'> {
   if (type === 'text') {
     return {
@@ -373,20 +233,6 @@ function normalizePresentation(
       insights: [],
       streak_options: undefined,
     };
-  }
-
-  const hasLegacy = rawHabit.history != null || rawHabit.streak != null;
-  const hasCurrent =
-    rawHabit.data_visualization != null ||
-    rawHabit.insights != null ||
-    rawHabit.streak_options != null;
-  if (hasLegacy && hasCurrent) {
-    throw new YAMLConfigValidationError(
-      `habit "${habitName}" cannot mix legacy history/streak keys with the new presentation keys`,
-    );
-  }
-  if (hasLegacy) {
-    return normalizeLegacyPresentation(rawHabit, habitName, type, mainOptions);
   }
 
   const dataVisualization = normalizeDataVisualization(rawHabit.data_visualization, habitName);
@@ -398,7 +244,7 @@ function normalizePresentation(
     rawHabit.streak_options,
     habitName,
     type,
-    mainOptions,
+    rawHabit.goal != null,
   );
   if (hasStreakInsight && !streakOptions) {
     throw new YAMLConfigValidationError(
@@ -450,19 +296,25 @@ export default class YAMLConfigParser implements YAMLConfigParserInterface {
         if (!isRecord(def)) {
           throw new YAMLConfigValidationError(`habit "${name}" must be a yaml mapping`);
         }
+        if (Object.hasOwn(def, 'history')) {
+          throw new YAMLConfigValidationError(
+            `habit "${name}" history is no longer supported; use data_visualization and insights`,
+          );
+        }
+        if (Object.hasOwn(def, 'streak')) {
+          throw new YAMLConfigValidationError(
+            `habit "${name}" streak is no longer supported; use insights and streak_options`,
+          );
+        }
+        if (isRecord(def.streak_options) && Object.hasOwn(def.streak_options, 'options')) {
+          throw new YAMLConfigValidationError(
+            `habit "${name}" streak_options.options is no longer supported; use option sentiments`,
+          );
+        }
         const rawHabit = def as RawHabitConfig;
         const type = normalizeHabitType(rawHabit.type, name);
         const opts = type === 'single_select' ? getSingleSelectOptions(rawHabit, name) : [];
-        const presentation = normalizePresentation(
-          rawHabit,
-          name,
-          type,
-          type === 'single_select'
-            ? opts.map((option) => option.label)
-            : rawHabit.goal != null
-              ? [String(rawHabit.goal)]
-              : [],
-        );
+        const presentation = normalizePresentation(rawHabit, name, type);
         const shared = {
           name,
           repeat: normalizeRepeat(rawHabit.repeat, name),

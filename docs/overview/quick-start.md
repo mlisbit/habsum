@@ -1,5 +1,5 @@
 ---
-title: Quick start
+title: Docker Compose
 description: Install Habsum with Docker Compose and create your first administrator account.
 ---
 
@@ -22,18 +22,18 @@ wget -O compose.yml https://raw.githubusercontent.com/mlisbit/habsum/main/docker
 
 You can also [open the Compose file in your browser](https://raw.githubusercontent.com/mlisbit/habsum/main/docker/compose.yml) and save it as `compose.yml` in the directory you created.
 
-### Step 2 — Populate the env variables
+### Step 2 — Check the server settings
 
-```sh
+The downloaded Compose file already includes these settings under `services.server.environment`. You can leave them as they are to get started:
 
-# Full list of environment variables can be found in /development/environment-variables.md
-
-# Whether or not to allow first time visitors of the page to create an admin.
-HABSUM_INITIAL_WEB_SIGNUP=true
-
-# path to db
-HABSUM_DB=./config/habsum.db
+```yaml
+HABSUM_DB: /data/habsum.db
+HABSUM_INITIAL_WEB_SIGNUP: 'true'
 ```
+
+`HABSUM_DB` is the database path inside the container. The Compose file mounts the `habsum-data` volume at `/data`, so your database persists when you replace the container. `HABSUM_INITIAL_WEB_SIGNUP` lets you create your first admin account when the database is empty.
+
+For the other settings, see the [environment variables page](../../development/environment-variables/).
 
 ### Step 3 — Start the containers
 

@@ -10,7 +10,10 @@ import { SESSION_COOKIE_NAME } from '../../utils/cookie-session-utils.js';
 const configService = new ConfigService();
 const userAndAuthRepository = new UserAndAuthRepository();
 
-function writeSummationUserConfig(user: string, historyBlock = '    history:\n      period: 1w') {
+function writeSummationUserConfig(
+  user: string,
+  presentationBlock = '    data_visualization:\n      bargraph:\n        period: 1w\n    insights: [average]',
+) {
   const created = configService.createEmptyUserConfig(user);
   if (!created.ok) throw new Error(created.error);
   const written = configService.writeUserConfigText(
@@ -19,7 +22,7 @@ function writeSummationUserConfig(user: string, historyBlock = '    history:\n  
   push ups:
     type: summation
     goal: 100
-${historyBlock}
+${presentationBlock}
 `),
   );
   if (!written.ok) throw new Error(written.error);
@@ -68,12 +71,13 @@ describe('PATCH /users/:user/habits summation history', () => {
     const user = 'patch-history-heatmap-user';
     writeSummationUserConfig(
       user,
-      `    history:
-      displays: [heatmap, weekly_history]
-      period: 1w
-    streak:
-      options: ['100']
-      show_longest: true`,
+      `    data_visualization:
+      heatmap: {}
+      bargraph:
+        period: 1w
+    insights: [current_streak, longest_streak, average]
+    streak_options:
+      frequency: 7d`,
     );
     userAndAuthRepository.setUserPassword(user, 'test-password');
     const session = userAndAuthRepository.createUserSession(user, 3600);

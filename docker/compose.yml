@@ -3,10 +3,10 @@ services:
     image: ghcr.io/mlisbit/habsum/habsum-server:latest
     restart: unless-stopped
     environment:
-      HABSUM_DB: /app/config/habsum.db
+      HABSUM_DB: /data/habsum.db
       HABSUM_INITIAL_WEB_SIGNUP: 'true'
     volumes:
-      - habsum-data:/app/config
+      - habsum-data:/data
 
   web:
     image: ghcr.io/mlisbit/habsum/habsum-webapp:latest

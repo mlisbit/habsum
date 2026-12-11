@@ -22,7 +22,7 @@ export function isCheckboxThemeCompatible(options: readonly SingleSelectOption[]
 export type HabitHistory = {
   data: {
     user: {
-      /** Daily buckets for `history.period` (e.g. 7 days for `1w`), keyed by `YYYY-MM-DD`. */
+      /** Daily buckets for `data_visualization.bargraph.period`, keyed by `YYYY-MM-DD`. */
       graphData: BarGraphData;
     };
   };

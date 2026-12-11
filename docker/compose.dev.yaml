@@ -11,7 +11,7 @@ services:
       HABSUM_DEV_VERSION_OFFSET: 'true'
       HABSUM_DEBUG: 'TRACE'
       HABSUM_LOG_FORMAT: 'pretty'
-      HABSUM_DB: /app/config/habsum2.db
+      HABSUM_DB: /data/habsum2.db
       HABSUM_INITIAL_WEB_SIGNUP: 'true'
       HABSUM_ENABLE_DEMO: 'true'
     volumes:
@@ -19,7 +19,7 @@ services:
       # Keep Linux workspace dependencies separate from the mounted Mac source.
       - /app/src/apps/webapp/node_modules
       - /app/src/packages/stylelint/node_modules
-      - ../config:/app/config
+      - ../config:/data
     ports:
       - '3001:3001'
 

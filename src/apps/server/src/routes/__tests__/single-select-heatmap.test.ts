@@ -23,9 +23,8 @@ describe('single-select heatmap', () => {
     options:
       - {label: yes, sentiment: positive}
       - {label: no, sentiment: negative}
-    history:
-      displays: [heatmap]
-      period: 3w
+    data_visualization:
+      heatmap: {}
 `),
     );
     if (!written.ok) throw new Error(written.error);

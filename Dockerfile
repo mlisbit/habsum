@@ -17,6 +17,8 @@ RUN npm run licenses:generate
 # The admin CLI uses Bun's SQLite API and the container's HABSUM_DB setting.
 FROM dependencies AS admin-tools
 
+ENV HABSUM_DB=/data/habsum.db
+
 COPY --from=bun-runtime /usr/local/bin/bun /usr/local/bin/bun
 
 RUN ln -s /app/node_modules/.bin/habsum-admin /usr/local/bin/habsum-admin \

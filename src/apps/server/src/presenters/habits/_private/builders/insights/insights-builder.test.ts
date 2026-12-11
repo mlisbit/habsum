@@ -98,7 +98,7 @@ describe('SingleSelectInsightsBuilder', () => {
   it('returns weekly streak lengths and ranges', () => {
     const insights = getSingleSelectInsights({
       viewingDate: dayFromString('2025-05-21'),
-      frequency: '3d/1w',
+      frequency: '3d',
       values: [
         { date: dayFromString('2025-05-12'), value: 'good' },
         { date: dayFromString('2025-05-13'), value: 'good' },
@@ -122,7 +122,7 @@ describe('SingleSelectInsightsBuilder', () => {
   it('omits an incomplete current week from the current streak', () => {
     const insights = getSingleSelectInsights({
       viewingDate: dayFromString('2025-05-21'),
-      frequency: '3d/1w',
+      frequency: '3d',
       values: [
         { date: dayFromString('2025-05-12'), value: 'good' },
         { date: dayFromString('2025-05-13'), value: 'good' },

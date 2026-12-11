@@ -1,5 +1,4 @@
 import { readFileSync } from 'node:fs';
-import { yamlString } from '@habsum/types/common/misc';
 import { describe, expect, it } from 'vitest';
 import type { UserConfig } from '../../../types/userConfig.js';
 import YAMLConfig from '../yaml-config.js';
@@ -43,14 +42,6 @@ const config: UserConfig = {
 describe('YAMLConfigSerializer', () => {
   it('serializes configuration data into persisted yaml text without user context', () => {
     expect(new YAMLConfig().getSerializer().serialize(config)).toBe(
-      fixture('new-user-config.yaml'),
-    );
-  });
-
-  it('serializes parsed legacy yaml into the new persisted schema', () => {
-    const content = yamlString(fixture('legacy-user-config.yaml'));
-    const legacy = new YAMLConfig(content).parse();
-    expect(new YAMLConfig().getSerializer().serialize(legacy)).toBe(
       fixture('new-user-config.yaml'),
     );
   });

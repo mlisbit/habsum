@@ -25,7 +25,9 @@ export default defineConfig({
     starlight({
       title: 'Habsum Docs',
       sidebar: [
+        { label: 'Overview', slug: 'index' },
         { label: 'Install', autogenerate: { directory: 'overview' } },
+        { label: 'Habit types', autogenerate: { directory: 'habit-types' } },
         { label: 'Development', autogenerate: { directory: 'development' } },
       ],
       customCss: ['./src/styles/docs-theme.scss'],

@@ -77,15 +77,6 @@ export type RawHabitConfig = {
   data_visualization?: unknown;
   insights?: unknown;
   streak_options?: unknown;
-  /** Legacy schema, accepted as an alternate persisted representation. */
-  history?: {
-    period?: unknown;
-    display?: unknown;
-    displays?: unknown;
-    show_average?: unknown;
-  };
-  /** Legacy schema, accepted as an alternate persisted representation. */
-  streak?: unknown;
 };
 
 export type RawUserConfig = {

@@ -24,7 +24,7 @@ docker exec -it <server-container> habsum-admin reset-password alice
 ```
 
 The CLI inherits `HABSUM_DB` from the server container's environment. In development,
-Compose sets it to `/app/config/habsum2.db`, which is the same database the API uses.
+Compose sets it to `/data/habsum2.db`, which is the same database the API uses.
 The command does not create a missing database; start the API first to initialize it.
 
 Rebuild the image and recreate the container after changing the Dockerfile.

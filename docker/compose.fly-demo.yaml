@@ -10,6 +10,7 @@ services:
     restart: always
     environment:
       HOST: 127.0.0.1
+      HABSUM_DB: /data/habsum.db
       HABSUM_INITIAL_WEB_SIGNUP: 'true'
       HABSUM_ENABLE_DEMO: 'true'
       HABSUM_WEBAPP_URL: https://demo.habsum.com

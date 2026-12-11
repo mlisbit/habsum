@@ -237,7 +237,7 @@ describe('getTestSingleSelectStreakGraph', () => {
 });
 
 describe('getTestSingleSelectStreakGraph (weekly frequency)', () => {
-  it('returns week range labels and progress for 3d/1w', () => {
+  it('returns week range labels and progress for 3d', () => {
     const at = new Date('2025-05-21T12:00:00.000Z');
     const viewDate = dayFromString('2025-05-21');
     vi.mocked(getFixtureSelection).mockImplementation((_u, _h, date) => {
@@ -253,7 +253,7 @@ describe('getTestSingleSelectStreakGraph (weekly frequency)', () => {
       eligible,
       at,
       undefined,
-      '3d/1w',
+      '3d',
     );
 
     const viewWeekStart = dayFromString('2025-05-19');
@@ -278,7 +278,7 @@ describe('getTestSingleSelectStreakGraph (weekly frequency)', () => {
       eligible,
       at,
       undefined,
-      '3d/1w',
+      '3d',
     );
 
     const viewWeekStart = dayFromString('2025-05-19');
@@ -300,7 +300,7 @@ describe('getTestSingleSelectStreakGraph (weekly frequency)', () => {
       eligible,
       at,
       undefined,
-      '3d/1w',
+      '3d',
     );
 
     const viewWeekStart = dayFromString('2025-05-19');

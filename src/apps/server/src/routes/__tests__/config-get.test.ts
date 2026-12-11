@@ -320,27 +320,27 @@ habits:
     expect(res.body).toEqual({ error: 'habit "mood" theme must be "checkbox"' });
   });
 
-  it('stores YAML editor saves using the new config schema', async () => {
-    const user = 'legacy-config-save-user';
-    const legacy = `habits:
+  it('stores YAML editor saves using the current config schema', async () => {
+    const user = 'current-config-save-user';
+    const content = `habits:
   push ups:
     type: summation
     goal: 100
-    history:
-      displays: [weekly_history]
-      period: 3w
-    streak:
-      options: ['100']
-      show_longest: true
+    data_visualization:
+      bargraph:
+        period: 3w
+    insights: [current_streak, longest_streak, average]
+    streak_options:
+      frequency: 7d
 `;
-    writeUserConfig(user, legacy);
+    writeUserConfig(user, content);
     userAndAuthRepository.setUserPassword(user, 'test-password');
     const session = userAndAuthRepository.createUserSession(user, 3600);
 
     await request(createApp())
       .put(`/users/${user}/config`)
       .set('Cookie', `${SESSION_COOKIE_NAME}=${session}`)
-      .send({ text: legacy })
+      .send({ text: content })
       .expect(200);
 
     const saved = configService.readUserConfigText(user);
@@ -351,6 +351,38 @@ habits:
     expect(saved).not.toContain('history:');
     expect(saved).not.toContain('\n    streak:');
   });
+
+  it.each(['text', 'config'])(
+    'rejects unsupported presentation fields in %s saves without changing the stored config',
+    async (source) => {
+      for (const field of ['history', 'streak']) {
+        const user = `unsupported-${source}-${field}-user`;
+        writeUserConfig(user, 'habits: {}\n');
+        const saved = configService.readUserConfigText(user);
+        userAndAuthRepository.setUserPassword(user, 'test-password');
+        const session = userAndAuthRepository.createUserSession(user, 3600);
+        const body =
+          source === 'text'
+            ? {
+                text: `habits:\n  Example:\n    type: summation\n    goal: 100\n    ${field}: {}\n`,
+              }
+            : {
+                config: {
+                  habits: [{ name: 'Example', type: 'summation', goal: 100, [field]: {} }],
+                },
+              };
+
+        const response = await request(createApp())
+          .put(`/users/${user}/config`)
+          .set('Cookie', `${SESSION_COOKIE_NAME}=${session}`)
+          .send(body)
+          .expect(400);
+
+        expect(response.body.error).toContain(`habit "Example" ${field} is no longer supported`);
+        expect(configService.readUserConfigText(user)).toBe(saved);
+      }
+    },
+  );
 
   it('rejects unsupported commented versions without overwriting the config', async () => {
     const user = 'config-unsupported-version-user';
