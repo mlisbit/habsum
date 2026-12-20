@@ -12,6 +12,9 @@
     "strict": true,
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
-    "noEmit": true
+    "noEmit": true,
+    "paths": {
+      "@habsum/ui/*": ["../../packages/ui/src/*"]
+    }
   }
 }

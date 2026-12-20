@@ -2,7 +2,7 @@
 import { useCallback, type ComponentType, type ReactNode } from 'react';
 import { Button } from '@habsum/ui/components/Button';
 import { useModal } from '@habsum/ui/contexts/modal';
-import { classBuilder } from '@habsum/utils/class-builder';
+import { classBuilder } from '@habsum/ui/utils/class-builder';
 import { HabitMenuModal } from './HabitMenuModal';
 
 type HabitHeadingRenderProps = {

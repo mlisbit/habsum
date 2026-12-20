@@ -24,7 +24,8 @@
     "forceConsistentCasingInFileNames": true,
     "baseUrl": ".",
     "paths": {
-      "~/*": ["./app/*"]
+      "~/*": ["./app/*"],
+      "@habsum/ui/*": ["../../packages/ui/src/*"]
     },
     "rootDirs": [".", "./.react-router/types"],
     "noEmit": true

@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { Button } from '@habsum/ui/components/Button';
 import type { ConfigHabitDraft } from '~/api.client';
-import { classBuilder } from '~/utils/class-builder';
+import { classBuilder } from '@habsum/ui/utils/class-builder';
 import { Widget } from './Widget';
 
 type BaseInsightsWidgetProps = {

@@ -1,5 +1,5 @@
 /* stylelint-disable habsum/bem-block-matches-filename, habsum/single-block-per-file -- Foundation text utilities intentionally define multiple typography helper classes. */
-@use 'functions';
+@use '../functions';
 
 // Atomic typography scale.
 // Each text-h-* / text-b-* sets size, line-height, and the default text color.

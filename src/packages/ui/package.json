@@ -1,37 +1,147 @@
 {
   "name": "@habsum/ui",
-  "version": "0.1.42",
-  "private": true,
+  "version": "0.1.0",
   "type": "module",
   "sideEffects": [
+    "**/*.css",
     "**/*.scss"
   ],
   "scripts": {
+    "build": "node scripts/build.mjs",
+    "prepack": "npm run build",
+    "test:package": "node scripts/test-package.mjs",
     "typecheck": "tsc",
     "lint:js": "eslint ."
   },
   "exports": {
-    "./components/*": "./src/components/*.tsx",
-    "./components/graphs/*": "./src/components/graphs/*.tsx",
-    "./contexts/*": "./src/contexts/*.tsx",
+    "./components/Button": {
+      "types": "./dist/components/Button.d.ts",
+      "default": "./dist/components/Button.js"
+    },
+    "./components/CollapsibleCard": {
+      "types": "./dist/components/CollapsibleCard.d.ts",
+      "default": "./dist/components/CollapsibleCard.js"
+    },
+    "./components/Dropdown": {
+      "types": "./dist/components/Dropdown.d.ts",
+      "default": "./dist/components/Dropdown.js"
+    },
+    "./components/Hoverable": {
+      "types": "./dist/components/Hoverable.d.ts",
+      "default": "./dist/components/Hoverable.js"
+    },
+    "./components/HumanDate": {
+      "types": "./dist/components/HumanDate.d.ts",
+      "default": "./dist/components/HumanDate.js"
+    },
+    "./components/Icon": {
+      "types": "./dist/components/Icon.d.ts",
+      "default": "./dist/components/Icon.js"
+    },
+    "./components/InfoText": {
+      "types": "./dist/components/InfoText.d.ts",
+      "default": "./dist/components/InfoText.js"
+    },
+    "./components/Input": {
+      "types": "./dist/components/Input.d.ts",
+      "default": "./dist/components/Input.js"
+    },
+    "./components/Loader": {
+      "types": "./dist/components/Loader.d.ts",
+      "default": "./dist/components/Loader.js"
+    },
+    "./components/Pill": {
+      "types": "./dist/components/Pill.d.ts",
+      "default": "./dist/components/Pill.js"
+    },
+    "./components/ProgressBar": {
+      "types": "./dist/components/ProgressBar.d.ts",
+      "default": "./dist/components/ProgressBar.js"
+    },
+    "./components/TernaryCheckbox": {
+      "types": "./dist/components/TernaryCheckbox.d.ts",
+      "default": "./dist/components/TernaryCheckbox.js"
+    },
+    "./components/Toggle": {
+      "types": "./dist/components/Toggle.d.ts",
+      "default": "./dist/components/Toggle.js"
+    },
+    "./components/ghosts/Card": {
+      "types": "./dist/components/ghosts/Card.d.ts",
+      "default": "./dist/components/ghosts/Card.js"
+    },
+    "./components/ghosts/Text": {
+      "types": "./dist/components/ghosts/Text.d.ts",
+      "default": "./dist/components/ghosts/Text.js"
+    },
+    "./components/graphs/BarGraph": {
+      "types": "./dist/components/graphs/BarGraph.d.ts",
+      "default": "./dist/components/graphs/BarGraph.js"
+    },
+    "./components/graphs/Heatmap": {
+      "types": "./dist/components/graphs/Heatmap.d.ts",
+      "default": "./dist/components/graphs/Heatmap.js"
+    },
+    "./contexts/blip": {
+      "types": "./dist/contexts/blip.d.ts",
+      "default": "./dist/contexts/blip.js"
+    },
+    "./contexts/modal": {
+      "types": "./dist/contexts/modal.d.ts",
+      "default": "./dist/contexts/modal.js"
+    },
+    "./contexts/toast": {
+      "types": "./dist/contexts/toast.d.ts",
+      "default": "./dist/contexts/toast.js"
+    },
+    "./theme": {
+      "types": "./dist/theme.d.ts",
+      "default": "./dist/theme.js"
+    },
+    "./utils/class-builder": {
+      "types": "./dist/utils/class-builder.d.ts",
+      "default": "./dist/utils/class-builder.js"
+    },
+    "./style.css": "./dist/style.css",
     "./styles": "./src/styles/index.scss",
     "./styles/tokens": "./src/styles/_tokens.scss",
-    "./styles/spacing": "./src/styles/functions/_spacing.scss",
-    "./theme": "./src/theme.ts"
+    "./styles/spacing": "./src/styles/functions/_spacing.scss"
   },
   "dependencies": {
-    "@habsum/utils": "*",
-    "lucide-react": "^1.9.0",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "lucide-react": "^1.9.0"
   },
   "devDependencies": {
     "eslint": "9.39.1",
     "eslint-plugin-habsum": "*",
     "typescript": "^5.6.2",
-    "typescript-eslint": "8.48.1"
+    "typescript-eslint": "8.48.1",
+    "@types/react": "^18.3.10",
+    "@types/react-dom": "^18.3.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "sass": "^1.99.0",
+    "vite": "^5.4.8"
   },
   "engines": {
     "node": ">=20.0.0"
+  },
+  "description": "Shared React components, styles, and theme helpers for Habsum.",
+  "license": "AGPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mlisbit/habsum.git",
+    "directory": "src/packages/ui"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "files": [
+    "dist",
+    "src/styles"
+  ],
+  "peerDependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
   }
 }

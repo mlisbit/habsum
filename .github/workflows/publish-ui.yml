@@ -1,0 +1,55 @@
+name: Publish UI to npm
+
+on:
+  push:
+    tags:
+      - 'ui-v*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-ui
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout UI release
+        uses: actions/checkout@v5
+
+      - name: Check release tag
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync } from 'node:fs';
+          const { version } = JSON.parse(readFileSync('src/packages/ui/package.json', 'utf8'));
+          if (!/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(version) ||
+              process.env.RELEASE_TAG !== `ui-v${version}`) {
+            throw new Error('The ui-vX.Y.Z tag must match the UI package version.');
+          }
+          NODE
+
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+
+      - name: Use npm with trusted publishing support
+        run: npm install --global npm@11
+
+      - name: Install workspace dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Test the packed UI in an isolated consumer
+        run: npm run test:package --workspace @habsum/ui
+
+      - name: Publish UI using OIDC
+        run: npm publish --workspace @habsum/ui --access public

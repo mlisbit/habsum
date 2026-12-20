@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classBuilder } from '~/utils/class-builder';
+import { classBuilder } from '@habsum/ui/utils/class-builder';
 
 describe('classBuilder', () => {
   it('applies base classes and active entries from the map', () => {

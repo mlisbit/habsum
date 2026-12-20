@@ -9,7 +9,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export default defineConfig({
   plugins: [react(), tsconfigPaths()],
   test: {
-    environment: 'jsdom',
+    environment: path.resolve(__dirname, 'test/jsdom-environment.ts'),
     include: ['app/**/*.test.{ts,tsx}'],
     passWithNoTests: false,
   },

@@ -1,4 +1,19 @@
-import { fromDateKey, toDateKey } from '@habsum/utils/date';
+// Date#getTimezoneOffset convention: UTC = local time + offset.
+function toDateKey(date: Date, tzOffsetMinutes: number): string {
+  const shifted = new Date(date.getTime() - tzOffsetMinutes * 60_000);
+  const year = shifted.getUTCFullYear();
+  const month = String(shifted.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(shifted.getUTCDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function fromDateKey(dateKey: string, tzOffsetMinutes: number): Date {
+  const match = dateKey.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) throw new Error(`Invalid date key: "${dateKey}"`);
+  return new Date(
+    Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])) + tzOffsetMinutes * 60_000,
+  );
+}
 
 /**
  * Converts a calendar date key (YYYY-MM-DD) to a localized label ("Today", or weekday + date).

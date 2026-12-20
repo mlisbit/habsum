@@ -1,8 +1,8 @@
 // exclusive-bem-block: heatmap
 import useIsomorphicLayoutEffect from '../../hooks/use-isomorphic-layout-effect';
 import { useRef, useState, type CSSProperties } from 'react';
-import { Hoverable } from '@habsum/ui/components/Hoverable';
-import { classBuilder } from '@habsum/utils/class-builder';
+import { Hoverable } from '../Hoverable';
+import { classBuilder } from '../../utils/class-builder';
 
 export type HeatmapDatum = {
   label: string;

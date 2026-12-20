@@ -21,6 +21,13 @@ export default defineConfig({
     },
   },
   resolve: {
+    // Workspace development consumes live sources; npm consumers use the compiled exports.
+    alias: [
+      {
+        find: /^@habsum\/ui\/(components\/.*|contexts\/.*|utils\/class-builder|theme)$/,
+        replacement: fileURLToPath(new URL('../../packages/ui/src/$1', import.meta.url)),
+      },
+    ],
     dedupe: ['react', 'react-dom', 'react/jsx-runtime'],
   },
   css: {

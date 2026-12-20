@@ -20,13 +20,15 @@ export default function bumpReleaseVersion(directory, releaseType) {
     'package.json',
     ...root.workspaces.map((workspace) => `${workspace}/package.json`),
   ];
-  const updates = files.map((file) => {
+  const updates = files.flatMap((file) => {
     const pkg = file === 'package.json' ? root : read(file);
+    // The public UI package is versioned and released independently with ui-v* tags.
+    if (pkg.name === '@habsum/ui') return [];
     const lockPath = file === 'package.json' ? '' : file.slice(0, -'/package.json'.length);
     if (!lock.packages[lockPath]) throw new Error(`Missing lockfile entry: ${file}`);
     pkg.version = version;
     lock.packages[lockPath].version = version;
-    return [file, pkg];
+    return [[file, pkg]];
   });
   lock.version = version;
   updates.push(['package-lock.json', lock]);

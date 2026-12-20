@@ -1,5 +1,5 @@
 // exclusive-bem-block: config-habit-field-label
-import { classBuilder } from '~/utils/class-builder';
+import { classBuilder } from '@habsum/ui/utils/class-builder';
 
 type ConfigHabitFieldLabelProps = {
   htmlFor?: string;

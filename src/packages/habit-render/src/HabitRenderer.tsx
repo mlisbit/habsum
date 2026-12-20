@@ -6,7 +6,7 @@ import type { HabitPatch } from '@habsum/types/api-responses/habit-patch';
 import HabitWidgetRenderer from './_private/HabitWidgetRenderer';
 import getHabitRendering from './_private/habit-renderers/getHabitRendering';
 import { useToast } from '@habsum/ui/contexts/toast';
-import { classBuilder } from '@habsum/utils/class-builder';
+import { classBuilder } from '@habsum/ui/utils/class-builder';
 
 type HabitRendererProps = {
   user: string;

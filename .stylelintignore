@@ -4,3 +4,4 @@ src/apps/webapp/build
 src/apps/webapp/.cache
 src/apps/webapp/public/build
 src/apps/homepage/dist
+src/packages/ui/dist

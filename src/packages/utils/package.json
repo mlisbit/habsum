@@ -5,7 +5,6 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
-    "./class-builder": "./src/class-builder.ts",
     "./date": "./src/date.ts",
     "./habit-helpers": "./src/habit-helpers.ts",
     "./habit-id": "./src/habit-id.ts",

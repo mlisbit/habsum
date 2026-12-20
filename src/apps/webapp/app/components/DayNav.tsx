@@ -2,11 +2,8 @@ import { toDateKey } from '@habsum/utils/date';
 import { Button } from '@habsum/ui/components/Button';
 import { HumanDate } from '@habsum/ui/components/HumanDate';
 import { Text as GhostText } from '@habsum/ui/components/ghosts/Text';
+import { classBuilder } from '@habsum/ui/utils/class-builder';
 import { addDays } from '~/utils/date-utils';
-
-function classNames(...values: Array<string | false | null | undefined>) {
-  return values.filter(Boolean).join(' ');
-}
 
 export function DayNav({
   date,
@@ -30,7 +27,7 @@ export function DayNav({
   className?: string;
 }) {
   return (
-    <div className={classNames('day-nav', className)}>
+    <div className={classBuilder({ [className ?? '']: Boolean(className) }, 'day-nav')}>
       <div className="day-nav__top">
         <div className="text-h-l">
           {isLoading ? (
