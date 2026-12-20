@@ -1,0 +1,106 @@
+{
+  "name": "@habsum/tooling",
+  "version": "0.1.0",
+  "description": "Shared ESLint and Stylelint rules and configurations for Habsum projects",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "sideEffects": false,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mlisbit/habsum.git",
+    "directory": "src/packages/tooling"
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "exports": {
+    "./eslint": {
+      "types": "./dist/eslint/plugin.d.mts",
+      "default": "./dist/eslint/plugin.mjs"
+    },
+    "./eslint/config": {
+      "types": "./dist/eslint/config.d.mts",
+      "default": "./dist/eslint/config.mjs"
+    },
+    "./eslint/rules/exclusive-bem-block": {
+      "types": "./dist/eslint/rules/exclusive-bem-block.d.mts",
+      "default": "./dist/eslint/rules/exclusive-bem-block.mjs"
+    },
+    "./eslint/rules/no-computed-classname": {
+      "types": "./dist/eslint/rules/no-computed-classname.d.mts",
+      "default": "./dist/eslint/rules/no-computed-classname.mjs"
+    },
+    "./stylelint": {
+      "types": "./dist/stylelint/plugin.d.mts",
+      "default": "./dist/stylelint/plugin.mjs"
+    },
+    "./stylelint/config": {
+      "types": "./dist/stylelint/config.d.mts",
+      "default": "./dist/stylelint/config.mjs"
+    },
+    "./stylelint/rules/single-block-per-file": {
+      "types": "./dist/stylelint/rules/single-block-per-file.d.mts",
+      "default": "./dist/stylelint/rules/single-block-per-file.mjs"
+    },
+    "./stylelint/rules/require-spacing-function": {
+      "types": "./dist/stylelint/rules/require-spacing-function.d.mts",
+      "default": "./dist/stylelint/rules/require-spacing-function.mjs"
+    },
+    "./stylelint/rules/token-use-enforcer": {
+      "types": "./dist/stylelint/rules/token-use-enforcer.d.mts",
+      "default": "./dist/stylelint/rules/token-use-enforcer.mjs"
+    },
+    "./stylelint/rules/bem-block-matches-filename": {
+      "types": "./dist/stylelint/rules/bem-block-matches-filename.d.mts",
+      "default": "./dist/stylelint/rules/bem-block-matches-filename.mjs"
+    },
+    "./stylelint/rules/theme-token-parity": {
+      "types": "./dist/stylelint/rules/theme-token-parity.d.mts",
+      "default": "./dist/stylelint/rules/theme-token-parity.mjs"
+    },
+    "./stylelint/rules/theme-token-order": {
+      "types": "./dist/stylelint/rules/theme-token-order.d.mts",
+      "default": "./dist/stylelint/rules/theme-token-order.mjs"
+    },
+    "./stylelint/rules/atomic-class-enforcer": {
+      "types": "./dist/stylelint/rules/atomic-class-enforcer.d.mts",
+      "default": "./dist/stylelint/rules/atomic-class-enforcer.mjs"
+    }
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "watch": "tsc -p tsconfig.json --watch",
+    "prepack": "npm run build",
+    "test": "vitest run",
+    "test:package": "node scripts/test-package.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "peerDependencies": {
+    "eslint": "^9.39.1",
+    "stylelint": "^17.9.0",
+    "typescript": ">=5.6.2 <6"
+  },
+  "dependencies": {
+    "postcss": "^8.5.0",
+    "postcss-scss": "^4.0.9",
+    "postcss-selector-parser": "^7.1.1",
+    "postcss-value-parser": "^4.2.0",
+    "stylelint-config-standard-scss": "17.0.0",
+    "typescript-eslint": "8.48.1"
+  },
+  "devDependencies": {
+    "@types/estree-jsx": "^1.0.5",
+    "@types/node": "^22.13.10",
+    "eslint": "9.39.1",
+    "stylelint": "17.9.1",
+    "typescript": "^5.6.2",
+    "vitest": "^3.0.9"
+  },
+  "engines": {
+    "node": ">=20.19.0"
+  }
+}

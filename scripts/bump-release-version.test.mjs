@@ -15,9 +15,10 @@ for (const [type, expected] of [
     try {
       mkdirSync(join(directory, 'workspace'));
       mkdirSync(join(directory, 'ui'));
+      mkdirSync(join(directory, 'tooling'));
       writeFileSync(
         join(directory, 'package.json'),
-        JSON.stringify({ version: '0.1.33', workspaces: ['workspace', 'ui'] }),
+        JSON.stringify({ version: '0.1.33', workspaces: ['workspace', 'ui', 'tooling'] }),
       );
       writeFileSync(
         join(directory, 'workspace/package.json'),
@@ -28,6 +29,10 @@ for (const [type, expected] of [
         JSON.stringify({ name: '@habsum/ui', version: '0.1.0', private: false }),
       );
       writeFileSync(
+        join(directory, 'tooling/package.json'),
+        JSON.stringify({ name: '@habsum/tooling', version: '0.1.0', private: false }),
+      );
+      writeFileSync(
         join(directory, 'package-lock.json'),
         JSON.stringify({
           version: '0.1.33',
@@ -35,6 +40,7 @@ for (const [type, expected] of [
             '': { version: '0.1.33' },
             workspace: { version: '0.1.33' },
             ui: { version: '0.1.0' },
+            tooling: { version: '0.1.0' },
             'node_modules/example': { version: '2.1.0' },
           },
         }),
@@ -52,6 +58,8 @@ for (const [type, expected] of [
       assert.equal(lock.packages.workspace.version, expected);
       assert.equal(read('ui/package.json').version, '0.1.0');
       assert.equal(lock.packages.ui.version, '0.1.0');
+      assert.equal(read('tooling/package.json').version, '0.1.0');
+      assert.equal(lock.packages.tooling.version, '0.1.0');
       assert.equal(lock.packages['node_modules/example'].version, '2.1.0');
       assert.throws(() => bumpReleaseVersion(directory, 'invalid'), /Release type/);
     } finally {

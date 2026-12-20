@@ -9,8 +9,7 @@
     "src/packages/utils",
     "src/packages/ui",
     "src/packages/habit-render",
-    "src/packages/eslint",
-    "src/packages/stylelint",
+    "src/packages/tooling",
     "src/apps/habsum-admin",
     "src/apps/server",
     "src/apps/webapp",
@@ -33,8 +32,8 @@
     "lint:css": "npm run stylelint-plugins:build && npm run lint:css:run",
     "lint:css:run": "stylelint \"src/**/*.{css,scss}\"",
     "lint:css:fix": "npm run stylelint-plugins:build && npm run lint:css:run -- --fix",
-    "lint:plugins:build": "npm run stylelint-plugins:build && npm run eslint-plugins:build",
-    "test": "npm-run-all test:admin test:webapp test:server test:homepage",
+    "lint:plugins:build": "npm run tooling:build",
+    "test": "npm-run-all test:tooling test:admin test:webapp test:server test:homepage",
     "test:admin": "npm run test --workspace @habsum/admin",
     "test:webapp": "npm run test --workspace @habsum/webapp",
     "test:server": "npm run test --workspace @habsum/server",
@@ -42,16 +41,18 @@
     "test:e2e": "playwright test --config e2e/playwright.config.ts",
     "licenses:generate": "node scripts/generate-third-party-notices.mjs",
     "secrets:check": "node scripts/check-staged-secrets.mjs",
-    "stylelint-plugins:build": "npm run build --workspace @habsum/stylelint-plugins",
-    "stylelint-plugins:watch": "npm run watch --workspace @habsum/stylelint-plugins",
-    "eslint-plugins:build": "tsc -p src/packages/eslint/tsconfig.json",
-    "eslint-plugins:watch": "tsc -p src/packages/eslint/tsconfig.json --watch",
-    "prepare": "husky && npm run stylelint-plugins:build && npm run eslint-plugins:build"
+    "stylelint-plugins:build": "npm run tooling:build",
+    "stylelint-plugins:watch": "npm run tooling:watch",
+    "eslint-plugins:build": "npm run tooling:build",
+    "eslint-plugins:watch": "npm run tooling:watch",
+    "prepare": "husky && npm run tooling:build",
+    "tooling:build": "npm run build --workspace @habsum/tooling",
+    "tooling:watch": "npm run watch --workspace @habsum/tooling",
+    "test:tooling": "npm run test --workspace @habsum/tooling"
   },
   "devDependencies": {
     "@playwright/test": "1.64.1",
     "eslint": "9.39.1",
-    "eslint-plugin-habsum": "*",
     "typescript-eslint": "8.48.1",
     "husky": "9.1.7",
     "license-checker": "25.0.1",
@@ -59,7 +60,7 @@
     "npm-run-all": "^4.1.5",
     "prettier": "3.8.3",
     "stylelint": "17.9.1",
-    "stylelint-config-standard-scss": "17.0.0"
+    "@habsum/tooling": "*"
   },
   "lint-staged": {
     "*.{css,scss}": [

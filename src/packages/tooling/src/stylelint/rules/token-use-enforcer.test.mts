@@ -1,18 +1,26 @@
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { afterAll, describe, expect, it } from 'vitest';
 import stylelint from 'stylelint';
-import plugin from './index.mjs';
+import plugin from './token-use-enforcer.mjs';
 
 const ruleName = 'habsum/token-use-enforcer';
 
-const fixtureDir = path.dirname(fileURLToPath(import.meta.url));
-const tokensFile = path.resolve(fixtureDir, '../../../../ui/src/styles/_tokens.scss');
+const fixtureDir = mkdtempSync(path.join(tmpdir(), 'habsum-stylelint-test-'));
+const tokensFile = path.join(fixtureDir, '_tokens.scss');
+writeFileSync(
+  tokensFile,
+  ':root { --text-color: #fff; --border-radius-m: 4px; --accent-selected: #000; --elevation-shadow: 0 4px 8px #000; }',
+);
+writeFileSync(path.join(fixtureDir, 'stylelint.config.mjs'), 'export default {};');
+const componentDir = path.join(fixtureDir, 'components');
+mkdirSync(componentDir);
+const buttonFile = path.join(componentDir, '_button.scss');
+writeFileSync(buttonFile, '.button { color: var(--text-color); }');
+afterAll(() => rmSync(fixtureDir, { recursive: true, force: true }));
 
-async function lintScss(
-  code: string,
-  options: { tokensFile?: string } = { tokensFile },
-) {
+async function lintScss(code: string, options: { tokensFile?: string } = { tokensFile }) {
   return stylelint.lint({
     code,
     codeFilename: path.join(fixtureDir, '_test.scss'),
@@ -63,9 +71,7 @@ describe('habsum/token-use-enforcer', () => {
   });
 
   it('rejects hex colors inside color-mix', async () => {
-    const result = await lintScss(
-      '.a { background: color-mix(in srgb, #fff 50%, transparent); }',
-    );
+    const result = await lintScss('.a { background: color-mix(in srgb, #fff 50%, transparent); }');
     expect(result.results[0]?.warnings).toHaveLength(1);
     expect(result.results[0]?.warnings[0]?.text).toContain('color-mix()');
   });
@@ -95,19 +101,14 @@ describe('habsum/token-use-enforcer', () => {
   });
 
   it('resolves tokensFile relative to the stylelint config, not process cwd', async () => {
-    const repoRoot = path.resolve(fixtureDir, '../../../../../..');
-    const buttonFile = path.join(
-      repoRoot,
-      'src/packages/ui/src/styles/core-components/_button.scss',
-    );
-
     const result = await stylelint.lint({
       files: buttonFile,
-      cwd: path.join(repoRoot, 'src/packages/ui'),
-      configFile: path.join(repoRoot, '.stylelintrc.json'),
+      cwd: componentDir,
+      configFile: path.join(fixtureDir, 'stylelint.config.mjs'),
       config: {
+        plugins: [plugin],
         rules: {
-          [ruleName]: [true, { tokensFile: 'src/packages/ui/src/styles/_tokens.scss' }],
+          [ruleName]: [true, { tokensFile: '_tokens.scss' }],
         },
       },
     });

@@ -7,8 +7,8 @@ import {
   isTokensStylesheet,
   themeRuleSelectorRange,
   type TokensFileSecondaryOptions,
-} from '../../lib/theme-token-blocks.mjs';
-import { requireTokensFile } from '../../lib/tokens-config.mjs';
+} from '../lib/theme-token-blocks.mjs';
+import { requireTokensFile } from '../lib/tokens-config.mjs';
 
 const ruleName = 'habsum/theme-token-parity';
 

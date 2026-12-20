@@ -2,14 +2,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import stylelint from 'stylelint';
-import plugin from './index.mjs';
+import plugin from './single-block-per-file.mjs';
 
 const ruleName = 'habsum/single-block-per-file';
 
-const fixtureFile = path.join(
-  path.dirname(fileURLToPath(import.meta.url)),
-  '_example-block.scss',
-);
+const fixtureFile = path.join(path.dirname(fileURLToPath(import.meta.url)), '_example-block.scss');
 
 async function lintScss(code: string, codeFilename = fixtureFile) {
   return stylelint.lint({

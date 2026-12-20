@@ -7,11 +7,12 @@
     "noUncheckedIndexedAccess": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
-    "rootDir": ".",
+    "rootDir": "src",
     "outDir": "dist",
-    "declaration": false,
+    "declaration": true,
+    "noEmitOnError": true,
     "sourceMap": false
   },
-  "include": ["index.mts", "exclusive-bem-block.mts", "no-computed-classname.mts"],
-  "exclude": ["**/*.test.mts"]
+  "include": ["src/**/*.mts"],
+  "exclude": ["src/**/*.test.mts"]
 }

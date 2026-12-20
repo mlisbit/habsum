@@ -2,12 +2,9 @@ import type { Declaration } from 'postcss';
 import stylelint, { type Plugin, type Rule } from 'stylelint';
 import valueParser, { type Node } from 'postcss-value-parser';
 
-import {
-  customPropFromVarFunction,
-  loadKnownTokenNames,
-} from '../../lib/token-registry.mjs';
-import { isTokensStylesheet, type TokensFileSecondaryOptions } from '../../lib/theme-token-blocks.mjs';
-import { requireTokensFile } from '../../lib/tokens-config.mjs';
+import { customPropFromVarFunction, loadKnownTokenNames } from '../lib/token-registry.mjs';
+import { isTokensStylesheet, type TokensFileSecondaryOptions } from '../lib/theme-token-blocks.mjs';
+import { requireTokensFile } from '../lib/tokens-config.mjs';
 
 const ruleName = 'habsum/token-use-enforcer';
 

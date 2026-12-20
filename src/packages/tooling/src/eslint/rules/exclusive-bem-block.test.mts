@@ -1,7 +1,8 @@
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { RuleTester } from 'eslint';
-import { describe, it } from 'vitest';
+import { afterAll, describe, it } from 'vitest';
 import exclusiveBemBlock from './exclusive-bem-block.mjs';
 
 const ruleTester = new RuleTester({
@@ -12,10 +13,15 @@ const ruleTester = new RuleTester({
   },
 });
 
-const webappRoot = path.resolve(
-  path.dirname(fileURLToPath(import.meta.url)),
-  '../../apps/webapp',
+const webappRoot = mkdtempSync(path.join(tmpdir(), 'habsum-eslint-test-'));
+writeFileSync(path.join(webappRoot, 'eslint.config.js'), 'export default [];');
+const owner = path.join(webappRoot, 'components/BarGraph.tsx');
+mkdirSync(path.dirname(owner), { recursive: true });
+writeFileSync(
+  owner,
+  '// exclusive-bem-block: bar-graph\nexport const graph = <div className="bar-graph" />;',
 );
+afterAll(() => rmSync(webappRoot, { recursive: true, force: true }));
 const barGraphTestFile = path.join(webappRoot, 'app/components/__tests__/BarGraph.test.tsx');
 const habitRendererFile = path.join(webappRoot, 'app/components/habit-renderer/HabitRenderer.tsx');
 const developerRouteFile = path.join(

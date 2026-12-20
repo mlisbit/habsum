@@ -12,10 +12,7 @@ type TokenCache = { path: string; mtimeMs: number; names: Set<string> };
 
 let cache: TokenCache | null = null;
 
-export function loadKnownTokenNames(
-  tokensFile: string,
-  baseDir: string,
-): Set<string> | null {
+export function loadKnownTokenNames(tokensFile: string, baseDir: string): Set<string> | null {
   const tokensPath = resolveConfiguredTokensFilePath(tokensFile, baseDir);
   if (!fs.existsSync(tokensPath)) return null;
 
@@ -32,7 +29,9 @@ export function loadKnownTokenNames(
 }
 
 /** First custom-property name in `var(--name, …)`; `null` when not a simple token reference. */
-export function customPropFromVarFunction(nodes: import('postcss-value-parser').Node[]): string | null {
+export function customPropFromVarFunction(
+  nodes: import('postcss-value-parser').Node[],
+): string | null {
   let i = 0;
   while (i < nodes.length && (nodes[i]?.type === 'div' || nodes[i]?.type === 'space')) {
     i += 1;

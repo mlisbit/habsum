@@ -53,17 +53,12 @@ function isAllowedExpression(node: Expression | null | undefined): boolean {
     case 'TemplateLiteral':
       return isAllowedTemplateLiteral(node);
     case 'ConditionalExpression':
-      return (
-        isAllowedExpression(node.consequent) &&
-        isAllowedExpression(node.alternate)
-      );
+      return isAllowedExpression(node.consequent) && isAllowedExpression(node.alternate);
     case 'LogicalExpression':
       if (node.operator === '&&') {
         return isAllowedExpression(node.right);
       }
-      return (
-        isAllowedExpression(node.left) && isAllowedExpression(node.right)
-      );
+      return isAllowedExpression(node.left) && isAllowedExpression(node.right);
     case 'UnaryExpression':
       return isAllowedExpression(node.argument);
     case 'CallExpression':
@@ -109,11 +104,7 @@ function isAllowedTemplateInterpolation(
   node: Expression,
   context: TemplateInterpContext = {},
 ): boolean {
-  const {
-    passThrough = false,
-    hasLeadingQuasi = false,
-    isWholeClassChunk = false,
-  } = context;
+  const { passThrough = false, hasLeadingQuasi = false, isWholeClassChunk = false } = context;
   node = unwrapExpression(node);
 
   switch (node.type) {
@@ -187,17 +178,12 @@ function isAllowedClassListItem(node: Expression): boolean {
     case 'MemberExpression':
       return true;
     case 'ConditionalExpression':
-      return (
-        isAllowedClassListItem(node.consequent) &&
-        isAllowedClassListItem(node.alternate)
-      );
+      return isAllowedClassListItem(node.consequent) && isAllowedClassListItem(node.alternate);
     case 'LogicalExpression':
       if (node.operator === '&&') {
         return isAllowedClassListItem(node.right);
       }
-      return (
-        isAllowedClassListItem(node.left) && isAllowedClassListItem(node.right)
-      );
+      return isAllowedClassListItem(node.left) && isAllowedClassListItem(node.right);
     case 'TemplateLiteral':
       return isAllowedTemplateLiteral(node);
     case 'CallExpression':
@@ -250,8 +236,7 @@ function isAllowedJoinCall(node: CallExpression): boolean {
 function isAllowedBinaryExpression(node: BinaryExpression): boolean {
   if (node.operator === '+') return false;
   return (
-    isAllowedExpression(node.left as Expression) &&
-    isAllowedExpression(node.right as Expression)
+    isAllowedExpression(node.left as Expression) && isAllowedExpression(node.right as Expression)
   );
 }
 
@@ -297,9 +282,7 @@ function findDisallowedExpression(node: Expression): Expression | null {
 
   if (node.type === 'ConditionalExpression') {
     return (
-      findDisallowedExpression(node.consequent) ??
-      findDisallowedExpression(node.alternate) ??
-      node
+      findDisallowedExpression(node.consequent) ?? findDisallowedExpression(node.alternate) ?? node
     );
   }
 
@@ -307,11 +290,7 @@ function findDisallowedExpression(node: Expression): Expression | null {
     if (node.operator === '&&') {
       return findDisallowedExpression(node.right) ?? node;
     }
-    return (
-      findDisallowedExpression(node.left) ??
-      findDisallowedExpression(node.right) ??
-      node
-    );
+    return findDisallowedExpression(node.left) ?? findDisallowedExpression(node.right) ?? node;
   }
 
   if (node.type === 'TemplateLiteral') {
@@ -337,10 +316,7 @@ function findDisallowedExpression(node: Expression): Expression | null {
   return node;
 }
 
-function getConstVariableInit(
-  context: Rule.RuleContext,
-  node: Identifier,
-): Expression | null {
+function getConstVariableInit(context: Rule.RuleContext, node: Identifier): Expression | null {
   let scope: ReturnType<typeof context.sourceCode.getScope> | null =
     context.sourceCode.getScope(node);
 
@@ -403,8 +379,7 @@ const rule: Rule.RuleModule = {
         'Computed className template literal is not allowed. Use a static string, object lookup, or classBuilder().',
       concat:
         'Computed className string concatenation is not allowed. Use a static string, object lookup, or classBuilder().',
-      join:
-        'Computed className array join is not allowed. Use a static string, object lookup, or classBuilder().',
+      join: 'Computed className array join is not allowed. Use a static string, object lookup, or classBuilder().',
       computed:
         'Computed className expression is not allowed. Use a static string, object lookup, or classBuilder().',
     },
@@ -413,8 +388,7 @@ const rule: Rule.RuleModule = {
   create(context) {
     return {
       JSXAttribute(node) {
-        const name =
-          node.name.type === 'JSXIdentifier' ? node.name.name : undefined;
+        const name = node.name.type === 'JSXIdentifier' ? node.name.name : undefined;
         if (!name || !isClassAttr(name)) return;
         if (!node.value || node.value.type !== 'JSXExpressionContainer') return;
 

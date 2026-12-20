@@ -89,7 +89,8 @@ const ruleFunction: StylelintRule<boolean> = (primary) => (root, result) => {
         if (!disallowed.has(prop)) return;
 
         stylelint.utils.report({
-          message: prop === COLOR_PROP ? messages.rejectedColor() : messages.rejectedTypography(prop),
+          message:
+            prop === COLOR_PROP ? messages.rejectedColor() : messages.rejectedTypography(prop),
           node: decl,
           result,
           ruleName,

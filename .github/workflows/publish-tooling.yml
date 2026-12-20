@@ -1,0 +1,58 @@
+name: Publish tooling to npm
+
+on:
+  push:
+    tags:
+      - 'tooling-v*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-tooling
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout tooling release
+        uses: actions/checkout@v5
+
+      - name: Check release tag
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync } from 'node:fs';
+          const { version } = JSON.parse(readFileSync('src/packages/tooling/package.json', 'utf8'));
+          if (!/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(version) ||
+              process.env.RELEASE_TAG !== `tooling-v${version}`) {
+            throw new Error('The tooling-vX.Y.Z tag must match the tooling package version.');
+          }
+          NODE
+
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+
+      - name: Use npm with trusted publishing support
+        run: npm install --global npm@11
+
+      - name: Install workspace dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Test tooling rules
+        run: npm run test --workspace @habsum/tooling
+
+      - name: Test the packed tooling in an isolated consumer
+        run: npm run test:package --workspace @habsum/tooling
+
+      - name: Publish tooling using OIDC
+        run: npm publish --workspace @habsum/tooling --access public

@@ -12,8 +12,7 @@ src/apps/webapp/.cache
 src/apps/webapp/.react-router
 src/apps/webapp/public/build
 src/apps/homepage/dist
-src/packages/stylelint/dist
-src/packages/eslint/dist
+src/packages/tooling/dist
 src/packages/ui/dist
 
 # local runtime data (user-controlled)

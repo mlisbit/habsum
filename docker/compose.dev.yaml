@@ -18,7 +18,7 @@ services:
       - ../src:/app/src
       # Keep Linux workspace dependencies separate from the mounted Mac source.
       - /app/src/apps/webapp/node_modules
-      - /app/src/packages/stylelint/node_modules
+      - /app/src/packages/tooling/node_modules
       - ../config:/data
     ports:
       - '3001:3001'
@@ -35,7 +35,7 @@ services:
     volumes:
       - ../src:/app/src
       - /app/src/apps/webapp/node_modules
-      - /app/src/packages/stylelint/node_modules
+      - /app/src/packages/tooling/node_modules
     ports:
       - '3000:3000'
     depends_on:
@@ -54,7 +54,7 @@ services:
       - ../src:/app/src
       - ../public/homepage:/app/public/homepage:ro
       - /app/src/apps/homepage/node_modules
-      - /app/src/packages/stylelint/node_modules
+      - /app/src/packages/tooling/node_modules
     ports:
       - '3002:3002'
     depends_on:

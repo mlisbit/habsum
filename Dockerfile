@@ -4,7 +4,7 @@ FROM node:20-bookworm-slim AS dependencies
 
 WORKDIR /app
 
-COPY package.json package-lock.json ./
+COPY package.json package-lock.json LICENSE ./
 COPY src ./src
 
 RUN npm ci
@@ -69,7 +69,7 @@ WORKDIR /app
 
 ENV NODE_ENV=production
 
-COPY package.json package-lock.json ./
+COPY package.json package-lock.json LICENSE ./
 COPY src ./src
 
 RUN npm ci --omit=dev --ignore-scripts --workspace @habsum/webapp

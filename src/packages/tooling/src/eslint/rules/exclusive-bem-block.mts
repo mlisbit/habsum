@@ -1,7 +1,7 @@
 /**
  * Enforces `// exclusive-bem-block: name`:
  * - valid / unused / duplicate declarations;
- * - no use of another file’s exclusive block in this package (sync scan of webapp).
+ * - no use of another file’s exclusive block in this package (sync scan of the project).
  */
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -13,15 +13,19 @@ const BLOCK_NAME_RE = /^[a-z][a-z0-9-]*$/;
 /** Line or block comment body (no slashes). */
 const DIRECTIVE_RE = /^\s*exclusive-bem-block:\s*([a-z][a-z0-9-]*)\s*$/i;
 
-/** Cached scan (one ESLint process, webapp root resolved from first linted file). */
-let cachedWebappRoot: string | null = null;
+/** Cached scan (one ESLint process, project root resolved from first linted file). */
+let cachedProjectRoot: string | null = null;
 let cachedDeclarations: Map<string, string[]> | null = null;
 
-function findWebappRoot(startFile: string): string {
+function getProjectRoot(startFile: string): string {
   let dir = path.dirname(path.resolve(startFile));
   const fsRoot = path.parse(dir).root;
   while (dir !== fsRoot) {
-    if (existsSync(path.join(dir, 'eslint.config.mjs'))) {
+    if (
+      ['js', 'mjs', 'cjs', 'ts', 'mts', 'cts'].some((extension) =>
+        existsSync(path.join(dir, `eslint.config.${extension}`)),
+      )
+    ) {
       return dir;
     }
     dir = path.dirname(dir);
@@ -40,12 +44,7 @@ function walkFiles(dir: string, exts: Set<string>, out: string[] = []): string[]
     if (ent.name.startsWith('.')) continue;
     const p = path.join(dir, ent.name);
     if (ent.isDirectory()) {
-      if (
-        ent.name === 'node_modules' ||
-        ent.name === 'dist' ||
-        ent.name === 'build'
-      )
-        continue;
+      if (ent.name === 'node_modules' || ent.name === 'dist' || ent.name === 'build') continue;
       walkFiles(p, exts, out);
     } else if (ent.isFile()) {
       const x = path.extname(ent.name);
@@ -57,14 +56,10 @@ function walkFiles(dir: string, exts: Set<string>, out: string[] = []): string[]
 
 function extractDirectiveFromSource(src: string): string | null {
   for (const line of src.split('\n').slice(0, 80)) {
-    const m = line.match(
-      /^\s*\/\/\s*exclusive-bem-block:\s*([a-z][a-z0-9-]*)\s*$/i,
-    );
+    const m = line.match(/^\s*\/\/\s*exclusive-bem-block:\s*([a-z][a-z0-9-]*)\s*$/i);
     if (m?.[1] && BLOCK_NAME_RE.test(m[1])) return m[1].toLowerCase();
   }
-  const blockMatch = src.match(
-    /\/\*\s*exclusive-bem-block:\s*([a-z][a-z0-9-]*)\s*\*\//i,
-  );
+  const blockMatch = src.match(/\/\*\s*exclusive-bem-block:\s*([a-z][a-z0-9-]*)\s*\*\//i);
   if (blockMatch?.[1] && BLOCK_NAME_RE.test(blockMatch[1])) {
     return blockMatch[1].toLowerCase();
   }
@@ -72,8 +67,8 @@ function extractDirectiveFromSource(src: string): string | null {
 }
 
 function getDeclarationsByBlock(fromFile: string): Map<string, string[]> {
-  const root = findWebappRoot(fromFile);
-  if (cachedDeclarations && cachedWebappRoot === root) {
+  const root = getProjectRoot(fromFile);
+  if (cachedDeclarations && cachedProjectRoot === root) {
     return cachedDeclarations;
   }
   const byBlock = new Map<string, string[]>();
@@ -85,7 +80,7 @@ function getDeclarationsByBlock(fromFile: string): Map<string, string[]> {
     list.push(abs);
     byBlock.set(block, list);
   }
-  cachedWebappRoot = root;
+  cachedProjectRoot = root;
   cachedDeclarations = byBlock;
   return byBlock;
 }
@@ -145,9 +140,7 @@ function parseDirectives(context: Rule.RuleContext): { text: string; directives:
   const found: Directive[] = [];
   for (const c of sourceCode.getAllComments()) {
     const body =
-      c.type === 'Line'
-        ? c.value.replace(/^\s+/, '')
-        : c.value.replace(/^\s+|\s+$/g, '');
+      c.type === 'Line' ? c.value.replace(/^\s+/, '') : c.value.replace(/^\s+|\s+$/g, '');
     const m = body.match(DIRECTIVE_RE);
     if (m?.[1]) {
       const rawName = m[1];
@@ -172,21 +165,17 @@ const rule: Rule.RuleModule = {
     messages: {
       invalidName:
         'exclusive-bem-block "{{name}}" is not a valid BEM block (use kebab-case starting with a letter).',
-      multiple:
-        'Only one exclusive-bem-block directive per file (found: {{names}}).',
+      multiple: 'Only one exclusive-bem-block directive per file (found: {{names}}).',
       unused:
         'exclusive-bem-block "{{name}}" is not used in this file (expect "{{name}}", "{{name}}__*", "{{name}}--*", or ".{{name}}" in code).',
-      duplicate:
-        'exclusive-bem-block "{{name}}" is also declared in: {{others}}.',
+      duplicate: 'exclusive-bem-block "{{name}}" is also declared in: {{others}}.',
       foreign:
         'Uses exclusive BEM block "{{name}}" which belongs to {{other}} (add it only in that file’s markup).',
     },
   },
 
   create(context) {
-    const filename = path.normalize(
-      context.filename ?? context.getFilename?.() ?? '',
-    );
+    const filename = path.normalize(context.filename ?? context.getFilename?.() ?? '');
     const sourceCode = context.sourceCode ?? context.getSourceCode();
 
     return {
@@ -206,7 +195,7 @@ const rule: Rule.RuleModule = {
             idx >= 0
               ? sourceCode.getLocFromIndex(idx)
               : { start: { line: 1, column: 0 }, end: { line: 1, column: 0 } };
-          const root = findWebappRoot(filename);
+          const root = getProjectRoot(filename);
           context.report({
             loc,
             messageId: 'foreign',
@@ -225,7 +214,7 @@ const rule: Rule.RuleModule = {
           if (!mine?.loc) continue;
           const others = files
             .filter((f) => path.normalize(f) !== filename)
-            .map((f) => path.relative(findWebappRoot(filename), f))
+            .map((f) => path.relative(getProjectRoot(filename), f))
             .join(', ');
           context.report({
             loc: mine.loc,
@@ -239,11 +228,10 @@ const rule: Rule.RuleModule = {
         if (directives.length > 1) {
           const names = [...new Set(directives.map((d) => d.rawName))].join(', ');
           const dupDirective = directives[1];
-          const loc =
-            dupDirective?.loc ?? {
-              start: { line: 1, column: 0 },
-              end: { line: 1, column: 0 },
-            };
+          const loc = dupDirective?.loc ?? {
+            start: { line: 1, column: 0 },
+            end: { line: 1, column: 0 },
+          };
           context.report({
             loc,
             messageId: 'multiple',
@@ -256,8 +244,7 @@ const rule: Rule.RuleModule = {
         if (!first) return;
 
         const { name: ownBlock, rawName, loc } = first;
-        const reportLoc =
-          loc ?? { start: { line: 1, column: 0 }, end: { line: 1, column: 0 } };
+        const reportLoc = loc ?? { start: { line: 1, column: 0 }, end: { line: 1, column: 0 } };
 
         if (!BLOCK_NAME_RE.test(rawName)) {
           context.report({

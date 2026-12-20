@@ -7,10 +7,7 @@ export type TokensFileSecondaryOptions = {
   tokensFile?: string;
 };
 
-export function resolveConfiguredTokensFilePath(
-  tokensFile: string,
-  baseDir: string,
-): string {
+export function resolveConfiguredTokensFilePath(tokensFile: string, baseDir: string): string {
   return path.isAbsolute(tokensFile) ? tokensFile : path.join(baseDir, tokensFile);
 }
 

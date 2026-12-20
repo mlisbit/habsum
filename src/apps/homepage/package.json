@@ -24,12 +24,12 @@
     "@types/react-dom": "^18.3.0",
     "@vitejs/plugin-react": "^4.7.0",
     "eslint": "9.39.1",
-    "eslint-plugin-habsum": "*",
     "sass": "^1.99.0",
     "typescript": "^5.6.2",
     "typescript-eslint": "8.48.1",
     "vite": "^5.4.8",
-    "vitest": "^3.0.9"
+    "vitest": "^3.0.9",
+    "@habsum/tooling": "*"
   },
   "engines": {
     "node": ">=20.0.0"

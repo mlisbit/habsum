@@ -33,10 +33,11 @@ export function resolveTokensPathBaseDir(
   lintedFile: string | undefined,
   cwd = process.cwd(),
 ): string {
-  const starts = [cwd];
+  const starts: string[] = [];
   if (lintedFile && !lintedFile.startsWith('<')) {
     starts.push(path.dirname(path.resolve(lintedFile)));
   }
+  starts.push(cwd);
 
   for (const start of starts) {
     const configDir = findStylelintConfigDir(start);
